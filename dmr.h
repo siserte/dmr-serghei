@@ -3,8 +3,27 @@
 #include "mpi.h"
 #include <unistd.h>
 #include "slurm/slurm.h"
-
+#include <string>
+#include <vector>
+#include <sys/types.h>
+#include <signal.h>
 #define DMR_filename "tmp"
+#define STR_SIZE 2048           /**< @brief Standard size for strings. **/
+
+/**
+ * @brief Struct to send/receive information with Slurm. 
+ */
+typedef struct select_jobinfo {
+    uint32_t job_id; /**< @brief IN Job identifier. */
+    uint32_t action; /**< @brief OUT Action identifier. */
+    uint32_t min; /**< @brief IN Minimum number of processes. */
+    uint32_t max; /**< @brief IN Maximum number of processes. */
+    uint32_t preference; /**< @brief IN Preferred number of processes. */
+    uint32_t step; /**< @brief IN Multiple of number of processes. */
+    uint32_t currentNodes; /**< @brief IN Current number or processes. */
+    uint32_t resultantNodes; /**< @brief OUT Resultant number of processes. */
+    char hostlist[STR_SIZE]; /**< @brief IN List of hosts currently allocated. This is used to select the manager host for shrinking. */
+} _dmr_slurm_jobinfo_t;
 
 #define DMR_RECONFIGURATION(DMR_ts, DMR_initialize, DMR_compute) {\
     int DMR_comm_size, DMR_parent_size, DMR_it, DMR_action;\
@@ -28,7 +47,7 @@
         if(world_rank == 0){\
             save_state(i);\
         }\
-        DMR_action = DMR_Reconfiguration(argv, &DMR_INTERCOMM);\
+        DMR_action = DMR_Reconfiguration(argv, &DMR_INTERCOMM, 1, 8, 2, 4);\
         if (DMR_action){\
             if (DMR_action == 1) DMR_Send_expand(vector, localSize, DMR_INTERCOMM);\
             else if (DMR_action == 2) DMR_Send_shrink(vector, localSize, DMR_INTERCOMM);\
@@ -67,9 +86,35 @@ int get_action(int *action, int *nc, int it){
     return 0;
 }
 
+void readableHostlist(char * nameExp, char * readableNames) {
+    hostlist_t hl = slurm_hostlist_create(nameExp);
+    char *host = slurm_hostlist_shift(hl);
+    sprintf(readableNames, "%s", host);
+    host = slurm_hostlist_shift(hl);
+    while (host != NULL) {
+
+        sprintf(readableNames, "%s,%s", readableNames, host);
+        host = slurm_hostlist_shift(hl);
+    }
+    slurm_hostlist_destroy(hl);
+}
+
+void SLURMbuildHostLists(hostlist_t hl, std::vector<std::string>& tokensParams, std::vector<std::string>& tokensHost, std::vector<int>& hostInstances) {
+    std::string params = "none";
+
+    char *host = slurm_hostlist_shift(hl);
+
+    while (host != NULL) {
+        hostInstances.push_back(1);
+        tokensHost.push_back(host);
+        tokensParams.push_back(params);
+        host = slurm_hostlist_shift(hl);
+    }
+}
+
 MPI_Comm DMR_INTERCOMM;
 
-int DMR_Reconfiguration(char *argv[], MPI_Comm *DMR_INTERCOMM);
+int DMR_Reconfiguration(char *argv[], MPI_Comm *DMR_INTERCOMM, int min, int max, int step, int pref);
 void DMR_Send_expand(double *data, int size, MPI_Comm DMR_INTERCOM);
 void DMR_Recv_expand(double **data, int *size, MPI_Comm DMR_INTERCOM);
 void DMR_Send_shrink(double *data, int size, MPI_Comm DMR_INTERCOM);

@@ -63,7 +63,7 @@ void DMR_Recv_expand(double **data, int *size, MPI_Comm DMR_INTERCOMM)
     MPI_Recv(*data, *size, MPI_DOUBLE, src, 0, DMR_INTERCOMM, &status);
 }
 
-int DMR_Reconfiguration(char *argv[], MPI_Comm *DMR_INTERCOMM, int min, int max, int step, int pref, int *dependentJobId)
+int DMR_Reconfiguration(char *argv[], MPI_Comm *DMR_INTERCOMM, int min, int max, int step, int pref)
 {
     int world_size, world_rank, name_len;
     MPI_Comm_size(MPI_COMM_WORLD, &world_size);
@@ -71,12 +71,16 @@ int DMR_Reconfiguration(char *argv[], MPI_Comm *DMR_INTERCOMM, int min, int max,
     char processor_name[MPI_MAX_PROCESSOR_NAME];
     MPI_Get_processor_name(processor_name, &name_len);
     int action = 0, nc = 0, counter = 0;
+    std::vector<int> hostInstances;
+    std::vector<std::string> tokensParams;
+    std::vector<std::string> tokensHost;
+    int dependentJobId;
 
     if (world_rank == 0)
     {
         char *pID = getenv("SLURM_JOBID");
         uint32_t procID = atoi(pID);
-        *dependentJobId = (int)procID;
+        dependentJobId = procID;  
         job_info_msg_t *MasterInfo;
         slurm_load_job(&MasterInfo, procID, 0);
         // Waiting for stabilisation version without sincronous sockets
@@ -119,7 +123,7 @@ int DMR_Reconfiguration(char *argv[], MPI_Comm *DMR_INTERCOMM, int min, int max,
             slurm_init_job_desc_msg(&job_desc);
             job_desc.name = (char *)"resizer";
             job_desc.dependency = (char *)malloc(sizeof(char) * 64);
-            sprintf(job_desc.dependency, (char *)"expand:%d", *dependentJobId);
+            sprintf(job_desc.dependency, (char *)"expand:%d", dependentJobId);
             job_desc.user_id = getuid();
             job_desc.priority = 1000000;
             job_desc.min_nodes = nc - world_size;
@@ -130,11 +134,11 @@ int DMR_Reconfiguration(char *argv[], MPI_Comm *DMR_INTERCOMM, int min, int max,
                 exit(1);
             }
             free(job_desc.dependency);
-            *dependentJobId = slurm_alloc_msg_ptr->job_id;
+            dependentJobId = slurm_alloc_msg_ptr->job_id;
             if (slurm_alloc_msg_ptr->node_list == NULL)
             {
-                slurm_load_job(&jobAux, *dependentJobId, 0);
-                // printf("(sergio): %s(%s,%d) - %d %s\n", __FILE__, __func__, __LINE__, *dependentJobId, jobAux->job_array->nodes);
+                slurm_load_job(&jobAux, dependentJobId, 0);
+                // printf("(sergio): %s(%s,%d) - %d %s\n", __FILE__, __func__, __LINE__, dependentJobId, jobAux->job_array->nodes);
                 while (jobAux->job_array->nodes == NULL)
                 {
                     slurm_free_job_info_msg(jobAux);
@@ -145,12 +149,12 @@ int DMR_Reconfiguration(char *argv[], MPI_Comm *DMR_INTERCOMM, int min, int max,
                     {
                         printf("Backfilling not completed\n");
                         action = 0;
-                        slurm_kill_job(*dependentJobId, SIGKILL, 0);
+                        slurm_kill_job(dependentJobId, SIGKILL, 0);
                         slurm_free_resource_allocation_response_msg(slurm_alloc_msg_ptr);
-                        *dependentJobId = -1;
+                        dependentJobId = -1;
                         break;
                     }
-                    slurm_load_job(&jobAux, *dependentJobId, 0);
+                    slurm_load_job(&jobAux, dependentJobId, 0);
                 }
                 if (action != 0)
                     slurm_free_job_info_msg(jobAux);
@@ -159,13 +163,13 @@ int DMR_Reconfiguration(char *argv[], MPI_Comm *DMR_INTERCOMM, int min, int max,
         }
         case 2:
         { // shrink
-            return;
+            return 0;
         }
         }
     }
     MPI_Bcast(&action, 1, MPI_INT, 0, MPI_COMM_WORLD);
     MPI_Bcast(&nc, 1, MPI_INT, 0, MPI_COMM_WORLD);
-    int *errcodes = malloc(sizeof(int) * nc);
+    int *errcodes = (int *) malloc(sizeof(int) * nc);
     switch (action)
     {
     case 0:
@@ -229,7 +233,7 @@ int DMR_Reconfiguration(char *argv[], MPI_Comm *DMR_INTERCOMM, int min, int max,
                 exit(1);
             }
 
-            MPI_Bcast(finalNodelist, STR_SIZE + 1, MPI_CHAR, 0, comm);
+            MPI_Bcast(finalNodelist, STR_SIZE + 1, MPI_CHAR, 0, MPI_COMM_WORLD);
 
             hostlist_t hl = slurm_hostlist_create(finalNodelist);
             SLURMbuildHostLists(hl, tokensParams, tokensHost, hostInstances);
