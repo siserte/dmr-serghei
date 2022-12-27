@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "mpi.h"
 #include <unistd.h>
+#include "slurm/slurm.h"
 
 #define DMR_filename "tmp"
 
