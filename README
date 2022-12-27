@@ -2,17 +2,13 @@ Usage in Minotauro with the following .bashrc
 
         module purge
         module load gcc/5.1.0 cuda/8.0 autoconf automake
-        #module load mkl impi
 
         export PATH=$HOME/bin:$PATH
         export PATH=$HOME/apps/install/ompss/bin:$PATH
         export PATH=$HOME/apps/install/mpich-3.2/bin:$PATH
         export ACLOCAL_PATH=/usr/share/aclocal
-        #export LD_LIBRARY_PATH=/home/bsc21/bsc21334/apps/install/slurm/lib:/home/bsc21/bsc21334/apps/install/mpich-3.2/lib:/home/bsc21/bsc21334/apps/source/dmrlib:$LD_LIBRARY_PATH
-        export LD_LIBRARY_PATH=/home/bsc21/bsc21334/apps/install/slurm/lib:/home/bsc21/bsc21334/apps/install/mpich-3.2/lib:$LD_LIBRARY_PATH
-        #export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/home/bsc21/bsc21334/apps/source/dmrlib
-
-        #export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/home/bsc21/bsc21334/apps/sleep-noOmpSs/
+       
+	    export LD_LIBRARY_PATH=/home/bsc21/bsc21334/apps/install/slurm/lib:/home/bsc21/bsc21334/apps/install/mpich-3.2/lib:$LD_LIBRARY_PATH
         export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/home/bsc21/bsc21334/apps/source/DMR
 
 Then execute:
