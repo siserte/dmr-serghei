@@ -1,27 +1,17 @@
-MPIFLAGS    = -I/home/bsc21/bsc21334/apps/install/mpich-3.2/include -L/home/bsc21/bsc21334/apps/install/mpich-3.2/lib -lmpi
-#MPIFLAGS    = -I/apps/INTEL/2017.4/impi/2017.3.196/include64 -L/apps/INTEL/2017.4/impi/2017.3.196/lib64 -lmpi
+DIR	=	/home/bsc21/bsc21334/apps
+APP = 	source/DMR
+SPAWNFLAGS = -I$(DIR)/$(APP) -L$(DIR)/$(APP) -ldmr
+FLAGS  = -O3 -std=gnu99 -Wall 
+MPIFLAGS    = -I$(DIR)/install/mpich-3.2/include -L$(DIR)/install/mpich-3.2/lib -lmpi
 
-SLURMFLAGS  = -I/home/bsc21/bsc21334/apps/install/slurm/include -L/home/bsc21/bsc21334/apps/install/slurm/lib -lslurm
-NANOSFLAGS  = -I/home/bsc21/bsc21334/apps/install/ompss/include/nanox
-FLAGS  = -std=gnu99 -lpthread -pedantic -Wall -Wextra
-FLAGS++  = -lpthread -pedantic -Wall -Wextra
+all:  clean lib sleep
 
-DLBFLAGS = -I$(DLB_HOME)/include -L$(DLB_HOME)/lib -ldlb -Wl,-rpath,$(DLB_HOME)/lib
+lib: dmr.c
+	mpicc $(MPIFLAGS) -c -fPIC dmr.c -o dmr.o
+	mpicc dmr.o -shared -o libdmr.so 
 
-#all: dmr_libso dmr_libso++ 
-all: dmr_libso
-
-dmr_libso++: dmr.cpp
-	g++ $(FLAGS++) $(NANOSFLAGS) $(MPIFLAGS) $(SLURMFLAGS) -c -fPIC dmr.cpp -o dmr++.o 
-	g++ dmr++.o -shared -o libdmr++.so  	
-
-dmr_libso: dmr.c
-	gcc $(FLAGS) $(NANOSFLAGS) $(MPIFLAGS) $(SLURMFLAGS) $(DLBFLAGS) -c -fPIC dmr.c -o dmr.o
-	gcc dmr.o -shared -o libdmr.so  	
-
-dmr_liba: dmr.c dmr.h
-	gcc $(FLAGS) $(NANOSFLAGS) $(MPIFLAGS) $(SLURMFLAGS) -c dmr.c -o dmr.o
-	ar rcs libdmr.a dmr.o
+sleep: sleepOf.c
+	mpicc $(MPIFLAGS) $(FLAGS) $(SPAWNFLAGS) sleepOf.c -o sleepOf
 
 clean:
-	rm *.so *.o
+	rm -f *.out *.o core.* *.err *.so tmp sleepOf
