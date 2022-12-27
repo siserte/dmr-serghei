@@ -8,7 +8,7 @@ Usage in Minotauro with the following .bashrc
         export PATH=$HOME/apps/install/mpich-3.2/bin:$PATH
         export ACLOCAL_PATH=/usr/share/aclocal
        
-	    export LD_LIBRARY_PATH=/home/bsc21/bsc21334/apps/install/slurm/lib:/home/bsc21/bsc21334/apps/install/mpich-3.2/lib:$LD_LIBRARY_PATH
+	export LD_LIBRARY_PATH=/home/bsc21/bsc21334/apps/install/slurm/lib:/home/bsc21/bsc21334/apps/install/mpich-3.2/lib:$LD_LIBRARY_PATH
         export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/home/bsc21/bsc21334/apps/source/DMR
 
 Then execute:
