@@ -8,49 +8,12 @@ Usage in Minotauro with the following .bashrc
         export PATH=$HOME/apps/install/mpich-3.2/bin:$PATH
         export ACLOCAL_PATH=/usr/share/aclocal
        
-	export LD_LIBRARY_PATH=/home/bsc21/bsc21334/apps/install/slurm/lib:/home/bsc21/bsc21334/apps/install/mpich-3.2/lib:$LD_LIBRARY_PATH
+		export LD_LIBRARY_PATH=/home/bsc21/bsc21334/apps/install/slurm/lib:/home/bsc21/bsc21334/apps/install/mpich-3.2/lib:$LD_LIBRARY_PATH
         export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/home/bsc21/bsc21334/apps/source/DMR
+
+Dependecies:
+	slurm-spawn (only expanding)
 
 Then execute:
 
-	make; mpirun  -n 2 ./sleepOf
-
-With the following truncated exit:
-
-	rm -f *.out *.o core.* *.err *.so tmp sleepOf
-	mpicc -I/home/bsc21/bsc21334/apps/install/mpich-3.2/include -L/home/bsc21/bsc21334/apps/install/mpich-3.2/lib -lmpi -c -fPIC dmr.c -o dmr.o
-	mpicc dmr.o -shared -o libdmr.so
-	mpicc -I/home/bsc21/bsc21334/apps/install/mpich-3.2/include -L/home/bsc21/bsc21334/apps/install/mpich-3.2/lib -lmpi -O3 -std=gnu99 -Wall  -I/home/bsc21/bsc21334/apps/source/DMR -L/home/bsc21/bsc21334/apps/source/DMR -ldmr sleepOf.c -o sleepOf
-
-	[0/2] COMPUTE: sleepOf.c(compute,34) - Step 0 doing a sleep of 1800 seconds (bytes per rank 134217728)
-	[0/4] COMPUTE: sleepOf.c(compute,34) - Step 1 doing a sleep of 900 seconds (bytes per rank 67108864)
-	[0/4] COMPUTE: sleepOf.c(compute,34) - Step 2 doing a sleep of 900 seconds (bytes per rank 67108864)
-	[0/4] COMPUTE: sleepOf.c(compute,34) - Step 3 doing a sleep of 900 seconds (bytes per rank 67108864)
-	[0/8] COMPUTE: sleepOf.c(compute,34) - Step 4 doing a sleep of 450 seconds (bytes per rank 33554432)
-	[0/8] COMPUTE: sleepOf.c(compute,34) - Step 5 doing a sleep of 450 seconds (bytes per rank 33554432)
-	[0/8] COMPUTE: sleepOf.c(compute,34) - Step 6 doing a sleep of 450 seconds (bytes per rank 33554432)
-	[0/16] COMPUTE: sleepOf.c(compute,34) - Step 7 doing a sleep of 225 seconds (bytes per rank 16777216)
-	[0/16] COMPUTE: sleepOf.c(compute,34) - Step 8 doing a sleep of 225 seconds (bytes per rank 16777216)
-	[0/16] COMPUTE: sleepOf.c(compute,34) - Step 9 doing a sleep of 225 seconds (bytes per rank 16777216)
-	[0/32] COMPUTE: sleepOf.c(compute,34) - Step 10 doing a sleep of 112 seconds (bytes per rank 8388608)
-	[0/32] COMPUTE: sleepOf.c(compute,34) - Step 11 doing a sleep of 112 seconds (bytes per rank 8388608)
-	[0/32] COMPUTE: sleepOf.c(compute,34) - Step 12 doing a sleep of 112 seconds (bytes per rank 8388608)
-	[0/64] COMPUTE: sleepOf.c(compute,34) - Step 13 doing a sleep of 56 seconds (bytes per rank 4194304)
-	[0/64] COMPUTE: sleepOf.c(compute,34) - Step 14 doing a sleep of 56 seconds (bytes per rank 4194304)
-	[0/64] COMPUTE: sleepOf.c(compute,34) - Step 15 doing a sleep of 56 seconds (bytes per rank 4194304)
-	[0/128] COMPUTE: sleepOf.c(compute,34) - Step 16 doing a sleep of 28 seconds (bytes per rank 2097152)
-	[0/128] COMPUTE: sleepOf.c(compute,34) - Step 17 doing a sleep of 28 seconds (bytes per rank 2097152)
-	[0/128] COMPUTE: sleepOf.c(compute,34) - Step 18 doing a sleep of 28 seconds (bytes per rank 2097152)
-	[0/1] COMPUTE: sleepOf.c(compute,34) - Step 19 doing a sleep of 3600 seconds (bytes per rank 268435456)
-	[0/1] COMPUTE: sleepOf.c(compute,34) - Step 20 doing a sleep of 3600 seconds (bytes per rank 268435456)
-	[0/1] COMPUTE: sleepOf.c(compute,34) - Step 21 doing a sleep of 3600 seconds (bytes per rank 268435456)
-	[0/2] COMPUTE: sleepOf.c(compute,34) - Step 22 doing a sleep of 1800 seconds (bytes per rank 134217728)
-	[0/2] COMPUTE: sleepOf.c(compute,34) - Step 23 doing a sleep of 1800 seconds (bytes per rank 134217728)
-	[0/2] COMPUTE: sleepOf.c(compute,34) - Step 24 doing a sleep of 1800 seconds (bytes per rank 134217728)
-	[0/4] COMPUTE: sleepOf.c(compute,34) - Step 25 doing a sleep of 900 seconds (bytes per rank 67108864)
-	[0/4] COMPUTE: sleepOf.c(compute,34) - Step 26 doing a sleep of 900 seconds (bytes per rank 67108864)
-	[0/4] COMPUTE: sleepOf.c(compute,34) - Step 27 doing a sleep of 900 seconds (bytes per rank 67108864)
-	[0/8] COMPUTE: sleepOf.c(compute,34) - Step 28 doing a sleep of 450 seconds (bytes per rank 33554432)
-	[0/8] COMPUTE: sleepOf.c(compute,34) - Step 29 doing a sleep of 450 seconds (bytes per rank 33554432)
-	[0/8] COMPUTE: sleepOf.c(compute,34) - Step 30 doing a sleep of 450 seconds (bytes per rank 33554432)
-	...
+	make; sbatch -N9 mt_submission.sbatch

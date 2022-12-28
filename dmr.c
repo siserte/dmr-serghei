@@ -232,15 +232,38 @@ int DMR_Reconfiguration(char *argv[], MPI_Comm *DMR_INTERCOMM, int min, int max,
                 slurm_perror((char *)"slurm_update_job error");
                 exit(1);
             }
-
-            MPI_Bcast(finalNodelist, STR_SIZE + 1, MPI_CHAR, 0, MPI_COMM_WORLD);
-
-            hostlist_t hl = slurm_hostlist_create(finalNodelist);
-            SLURMbuildHostLists(hl, tokensParams, tokensHost, hostInstances);
-            slurm_hostlist_destroy(hl);
+            //printf("(sergio): %s(%s,%d) %s\n", __FILE__, __func__, __LINE__, finalNodelist);
         }
-        // printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
-        MPI_Comm_spawn(argv[0], &argv[1], nc, MPI_INFO_NULL, 0, MPI_COMM_WORLD, DMR_INTERCOMM, errcodes);
+        
+        MPI_Bcast(finalNodelist, STR_SIZE + 1, MPI_CHAR, 0, MPI_COMM_WORLD);
+
+        hostlist_t hl = slurm_hostlist_create(finalNodelist);
+        SLURMbuildHostLists(hl, tokensParams, tokensHost, hostInstances);
+        slurm_hostlist_destroy(hl);
+        
+        std::vector<char *> commands(nc, argv[0]);
+        std::vector<int> num_processes(nc, 1);
+        std::vector<char **> argvs(nc);
+        MPI_Info *host_info = (MPI_Info*) malloc(sizeof(MPI_Info) * nc);
+        std::string host;
+
+        for (int i = 0; i < nc; i++){
+            MPI_Info_create(&host_info[i]);
+            host = tokensHost.at(i);
+            MPI_Info_set(host_info[i], "host", host.c_str());
+        }
+
+        /*char value[MPI_MAX_INFO_VAL+1];
+        int vallen = MPI_MAX_INFO_VAL;
+        int  flag;
+        for (int i = 0; i < nc; i++){
+            MPI_Info_get(host_info[i], "host", vallen, value, &flag);
+            std::cout << value << "\n";
+        }*/
+
+        //printf("(sergio): %s(%s,%d) nc %d %s\n", __FILE__, __func__, __LINE__, nc, finalNodelist);
+        MPI_Comm_spawn_multiple(nc, &commands.front(), &argvs.front(), &num_processes.front(), host_info, 0, MPI_COMM_WORLD, DMR_INTERCOMM, errcodes);
+        //MPI_Comm_spawn(argv[0], &argv[1], nc, MPI_INFO_NULL, 0, MPI_COMM_WORLD, DMR_INTERCOMM, errcodes);
         // printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
         break;
     }

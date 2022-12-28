@@ -52,7 +52,7 @@ $SLURM_BIN/sinfo
 #POWERNODE=$(tail -n1 hostfile.txt)
 #ssh $POWERNODE nvidia-smi -q -d POWER -f power-"$POWERNODE".txt -l -lms 1 &
 
-$SLURM_BIN/sbatch -JsergioJob1 -N1 ./launch.sh &
+$SLURM_BIN/sbatch -JsergioJob1 -N1 launch.sh &
 #sleep 10
 #$SLURM_BIN/sbatch -JsergioJob2 -N2 ./lanza.sh &
 #$SLURM_BIN/sbatch -JsergioJob3 -N4 ./lanza.sh &

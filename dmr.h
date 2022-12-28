@@ -7,6 +7,7 @@
 #include <vector>
 #include <sys/types.h>
 #include <signal.h>
+#include <iostream>
 #define DMR_filename "tmp"
 #define STR_SIZE 2048           /**< @brief Standard size for strings. **/
 
@@ -47,7 +48,7 @@ typedef struct select_jobinfo {
         if(world_rank == 0){\
             save_state(i);\
         }\
-        DMR_action = DMR_Reconfiguration(argv, &DMR_INTERCOMM, 1, 8, 2, 4);\
+        DMR_action = DMR_Reconfiguration(argv, &DMR_INTERCOMM, 1, 8, 0, 0);\
         if (DMR_action){\
             if (DMR_action == 1) DMR_Send_expand(vector, localSize, DMR_INTERCOMM);\
             else if (DMR_action == 2) DMR_Send_shrink(vector, localSize, DMR_INTERCOMM);\

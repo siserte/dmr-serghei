@@ -9,7 +9,7 @@
 //#include "spawnlib.h"
 
 #define DURATION 3600
-#define STEPS 100
+#define STEPS 10
 //#define SIZE 1024
 // #define SIZE 131072
 #define SIZE 268435456 // 2^28
@@ -43,6 +43,12 @@ int main(int argc, char **argv)
     int world_rank, world_size;
     MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
     MPI_Comm_size(MPI_COMM_WORLD, &world_size);
+
+    int len;
+    char name[MPI_MAX_PROCESSOR_NAME];
+    MPI_Get_processor_name(name, &len);
+    printf("(sergio): %s(%s,%d)  %d/%d in %s\n", __FILE__, __func__, __LINE__, world_rank, world_size, name);
+    fflush(stdout);
 
     int localSize = SIZE / world_size;
     double *vector;
