@@ -17,3 +17,40 @@ Dependecies:
 Then execute:
 
 	make; sbatch -N9 mt_submission.sbatch
+
+
+###In MN4:
+
+#.bashrc
+module load bsc autotools
+export PATH=$HOME/apps/source/libtool-2.4.6:$PATH
+export PATH=$HOME/apps/install/mpich-3.2/bin:$PATH
+export LD_LIBRARY_PATH=/home/bsc21/bsc21334/apps/install/slurm/lib:/home/bsc21/bsc21334/apps/install/mpich-3.2/lib:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/home/bsc21/bsc21334/apps/source/DMR
+
+#MPICH
+cd /home/bsc21/bsc21334/apps/source/mpich-3.2
+
+autoreconf -f -i; ./autogen.sh; unset F90; unset F90FLAGS; ./configure --prefix=$HOME/apps/install/mpich-3.2 && make -j48 > m.o && make install
+
+#SLURM
+cd /home/bsc21/bsc21334/apps/source/slurm-spawn
+
+"Makefile.am -> SUBDIRS    = auxdir src etc"
+
+make distclean && ./autogen.sh && ./configure --prefix=$HOME/apps/install/slurm --sysconfdir=$HOME/slurm-confdir --without-pmix &&  make -j48 > m.o && make install && mkdir  $HOME/apps/install/slurm/var
+
+#SLEEP alone
+export LD_LIBRARY_PATH=/home/bsc21/bsc21334/apps/sleep-noOmpSs:$LD_LIBRARY_PATH
+
+cd /home/bsc21/bsc21334/apps/sleep-noOmpSs
+
+make clean; make
+
+mpirun -n 2 ./sleepOf
+
+#SLEEP in Nested Slurm
+cd /home/bsc21/bsc21334/apps/source/DMR
+
+sbatch mniv_submission.sbatch
+
