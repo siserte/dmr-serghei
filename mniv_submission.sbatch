@@ -6,7 +6,7 @@
 
 SLURM_BIN=$HOME/apps/install/slurm/bin
 SLURM_SBIN=$HOME/apps/install/slurm/sbin
-SLURM_CONF_DIR=$HOME/slurm-confdir
+SLURM_CONF_DIR=$HOME/apps/source/DMR/slurm-confdir
 SLURM_CONF_FILE=$SLURM_CONF_DIR/slurm.conf
 
 i=0;
@@ -68,7 +68,7 @@ sed -e "s|@MYSLURM_MASTER@|${MYSLURM_MASTER}|g" \
 
 chmod a+x mywrapper.sh
 
-###Remove & for interative use!!!
+###Remove & for interactive use!!!
 srun -n 9 /home/bsc21/bsc21334/apps/source/DMR/mywrapper.sh &
 ###
 
@@ -92,10 +92,3 @@ done
 echo "Finishing...";
 $SLURM_BIN/sacct
 rm mywrapper.sh
-
-#SLURM_CONF=$SLURM_CONF_FILE
-
-#export PATH=$SLURM_BIN:$SLURM_SBIN:$PATH
-#$SLURM_SBIN/slurmctld -cDv  &
-#env SLURM_CONF=/home/bsc21/bsc21334/slurm-confdir/slurm.conf mpirun -n $NNODES --hostfile hostfile.txt $SLURM_SBIN/slurmd -f /home/bsc21/bsc21334/slurm-confdir/slurm.conf -cDv &
-#$SLURM_BIN/sinfo
