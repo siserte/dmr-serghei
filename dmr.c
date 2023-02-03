@@ -261,6 +261,17 @@ int DMR_Reconfiguration(char *argv[], MPI_Comm *DMR_INTERCOMM, int min, int max,
             std::cout << value << "\n";
         }*/
 
+		//instead of slurm, we can query the runtime for getting the operation
+
+		//query pset_op:
+		//It returns de operations (that we are going to ignore because we already know it)
+		// and the new pset.
+			
+		//MPI_Sessions_set_pset_data (an A process publishes the inter_pset_name in the dictionary of B pset)
+
+		//MPI_Session_group_from_pset (interpset)
+		//MPI_Comm_from_group (intergroup)
+
         //printf("(sergio): %s(%s,%d) nc %d %s\n", __FILE__, __func__, __LINE__, nc, finalNodelist);
         MPI_Comm_spawn_multiple(nc, &commands.front(), &argvs.front(), &num_processes.front(), host_info, 0, MPI_COMM_WORLD, DMR_INTERCOMM, errcodes);
         //MPI_Comm_spawn(argv[0], &argv[1], nc, MPI_INFO_NULL, 0, MPI_COMM_WORLD, DMR_INTERCOMM, errcodes);
