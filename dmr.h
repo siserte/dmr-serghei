@@ -8,8 +8,15 @@
 #include <sys/types.h>
 #include <signal.h>
 #include <iostream>
+#include <netdb.h>
+#include <strings.h>
+#include <string.h>
+
 #define DMR_filename "tmp"
 #define STR_SIZE 2048           /**< @brief Standard size for strings. **/
+#define PORT 8262               /**< @brief Communication port for sockets when shrinking. */
+#undef SO_REUSEPORT             /**< @brief Clear the macro because it may be already defined. */
+#define SO_REUSEPORT 256        /**< @brief Number of connections accepted by the sockets. */
 
 /**
  * @brief Struct to send/receive information with Slurm. 
@@ -27,8 +34,10 @@ typedef struct select_jobinfo {
 } _dmr_slurm_jobinfo_t;
 
 #define DMR_RECONFIGURATION(DMR_ts, DMR_initialize, DMR_compute) {\
-    int DMR_comm_size, DMR_parent_size, DMR_it, DMR_action;\
-    MPI_Comm DMR_INTERCOMM;\
+    int DMR_comm_size, DMR_parent_size, DMR_it, DMR_action, DMR_nprocs, DMR_dependentJobId;\
+    char *DMR_managementHost;\
+    pthread_t DMR_socketThread;\
+    int DMR_min = 1, DMR_max = 8, DMR_step = 2, DMR_pref = 0;\
     if (access(DMR_filename, F_OK) == 0) {\
         DMR_it = read_state();\
     } else { \
@@ -48,12 +57,11 @@ typedef struct select_jobinfo {
         if(world_rank == 0){\
             save_state(i);\
         }\
-        DMR_action = DMR_Reconfiguration(argv, &DMR_INTERCOMM, 1, 8, 0, 0);\
-        if (DMR_action){\
+        if (i < DMR_ts - 1) {\
+            DMR_action = DMR_Reconfiguration(argv, DMR_min, DMR_max, DMR_step, DMR_pref, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId);\
             if (DMR_action == 1) DMR_Send_expand(vector, localSize, DMR_INTERCOMM);\
             else if (DMR_action == 2) DMR_Send_shrink(vector, localSize, DMR_INTERCOMM);\
-            MPI_Barrier(MPI_COMM_WORLD);\
-            exit(0);\
+            DMR_Detach(DMR_action, DMR_nprocs, DMR_managementHost, DMR_dependentJobId, DMR_socketThread);\
         }\
     }\
     if (world_rank == 0) remove(DMR_filename);\
@@ -87,6 +95,21 @@ int get_action(int *action, int *nc, int it){
     return 0;
 }
 
+//Return a comma-separated string of the first "counter" hosts.
+void readableHostlistTruncated(char * nameExp, char * readableNames, int counter) {
+    int cnt = 0;
+    hostlist_t hl = slurm_hostlist_create(nameExp);
+    char *host = slurm_hostlist_shift(hl);
+    sprintf(readableNames, "%s", host);
+    host = slurm_hostlist_shift(hl);
+    while (cnt < counter - 1 && host != NULL) {
+        sprintf(readableNames, "%s,%s", readableNames, host);
+        host = slurm_hostlist_shift(hl);
+        cnt++;
+    }
+    slurm_hostlist_destroy(hl);
+}
+
 void readableHostlist(char * nameExp, char * readableNames) {
     hostlist_t hl = slurm_hostlist_create(nameExp);
     char *host = slurm_hostlist_shift(hl);
@@ -114,8 +137,9 @@ void SLURMbuildHostLists(hostlist_t hl, std::vector<std::string>& tokensParams, 
 }
 
 MPI_Comm DMR_INTERCOMM;
-
-int DMR_Reconfiguration(char *argv[], MPI_Comm *DMR_INTERCOMM, int min, int max, int step, int pref);
+int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int *nnodes, MPI_Comm *intercomm,
+        pthread_t *socketThread, char **managementHost, int *dependentJobId);
+void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJobId, pthread_t socketThread);
 void DMR_Send_expand(double *data, int size, MPI_Comm DMR_INTERCOM);
 void DMR_Recv_expand(double **data, int *size, MPI_Comm DMR_INTERCOM);
 void DMR_Send_shrink(double *data, int size, MPI_Comm DMR_INTERCOM);

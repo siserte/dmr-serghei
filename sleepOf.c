@@ -9,10 +9,10 @@
 //#include "spawnlib.h"
 
 #define DURATION 3600
-#define STEPS 10
+#define STEPS 20
 //#define SIZE 1024
-// #define SIZE 131072
-#define SIZE 268435456 // 2^28
+#define SIZE 131072
+//#define SIZE 268435456 // 2^28
 // #define SIZE 4294967296 //2^32 ->  MPI_Send(174)................: MPI_Send(buf=0x2af34c9e3860, count=1, dtype=USER<struct>, dest=12, tag=1200, comm=0x84000000) failed
 
 #define BLOCKSIZE 128
@@ -47,7 +47,7 @@ int main(int argc, char **argv)
     int len;
     char name[MPI_MAX_PROCESSOR_NAME];
     MPI_Get_processor_name(name, &len);
-    printf("(sergio): %s(%s,%d)  %d/%d in %s\n", __FILE__, __func__, __LINE__, world_rank, world_size, name);
+    //printf("(sergio): %s(%s,%d)  %d/%d in %s\n", __FILE__, __func__, __LINE__, world_rank, world_size, name);
     fflush(stdout);
 
     int localSize = SIZE / world_size;

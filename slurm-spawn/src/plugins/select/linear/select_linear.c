@@ -4096,6 +4096,9 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
 		if (jobinfo->currentNodes < 8){
 			jobinfo->action = 1;
 			jobinfo->resultantNodes = jobinfo->currentNodes * 2;
+		} else if (jobinfo->currentNodes == 8) {
+			jobinfo->action = 2;
+			jobinfo->resultantNodes = 1;
 		}
 		//printf("(sergio): %s(%s,%d) %d %d\n", __FILE__, __func__, __LINE__, jobinfo->action, jobinfo->resultantNodes);
 	}
