@@ -12,11 +12,11 @@
 #include <strings.h>
 #include <string.h>
 
-#define DMR_filename "tmp"
 #define STR_SIZE 2048           /**< @brief Standard size for strings. **/
 #define PORT 8262               /**< @brief Communication port for sockets when shrinking. */
 #undef SO_REUSEPORT             /**< @brief Clear the macro because it may be already defined. */
 #define SO_REUSEPORT 256        /**< @brief Number of connections accepted by the sockets. */
+#define DMR_TAG     7282
 
 /**
  * @brief Struct to send/receive information with Slurm. 
@@ -34,52 +34,34 @@ typedef struct select_jobinfo {
 } _dmr_slurm_jobinfo_t;
 
 #define DMR_RECONFIGURATION(DMR_ts, DMR_initialize, DMR_compute) {\
-    int DMR_comm_size, DMR_parent_size, DMR_it, DMR_action, DMR_nprocs, DMR_dependentJobId;\
+    int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it, DMR_action, DMR_nprocs, DMR_dependentJobId;\
     char *DMR_managementHost;\
     pthread_t DMR_socketThread;\
     int DMR_min = 1, DMR_max = 8, DMR_step = 2, DMR_pref = 0;\
-    if (access(DMR_filename, F_OK) == 0) {\
-        DMR_it = read_state();\
-    } else { \
+    MPI_Comm_size(MPI_COMM_WORLD, &DMR_comm_size);\
+    MPI_Comm_rank(MPI_COMM_WORLD, &DMR_comm_rank);\
+    MPI_Comm_get_parent(&DMR_INTERCOMM);\
+    if (DMR_INTERCOMM != MPI_COMM_NULL) {\
+        if (DMR_comm_rank == 0) MPI_Recv(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM, MPI_STATUS_IGNORE);\
+        MPI_Bcast(&DMR_it, 1, MPI_INT, 0, MPI_COMM_WORLD);\
+        MPI_Comm_remote_size(DMR_INTERCOMM, &DMR_parent_size);\
+        if (DMR_comm_size > DMR_parent_size) DMR_Recv_expand(&vector, SIZE, DMR_INTERCOMM);\
+        else DMR_Recv_shrink(&vector, SIZE, DMR_INTERCOMM);\
+        MPI_Comm_disconnect(&DMR_INTERCOMM);\
+    } else {\
         DMR_it = 0;\
         DMR_initialize;\
     }\
-    MPI_Comm_size(MPI_COMM_WORLD, &DMR_comm_size);\
-    MPI_Comm_get_parent(&DMR_INTERCOMM);\
-    if (DMR_INTERCOMM != MPI_COMM_NULL) {\
-        MPI_Comm_remote_size(DMR_INTERCOMM, &DMR_parent_size);\
-        if (DMR_comm_size > DMR_parent_size) DMR_Recv_expand(&vector, &localSize, DMR_INTERCOMM);\
-        else DMR_Recv_shrink(&vector, &localSize, DMR_INTERCOMM);\
-        MPI_Comm_disconnect(&DMR_INTERCOMM);\
-    }\
-    for (int i = DMR_it; i < DMR_ts; i++){\
+    for (; DMR_it < DMR_ts;){\
         DMR_compute;\
-        if(world_rank == 0){\
-            save_state(i);\
-        }\
-        if (i < DMR_ts - 1) {\
-            DMR_action = DMR_Reconfiguration(argv, DMR_min, DMR_max, DMR_step, DMR_pref, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId);\
-            if (DMR_action == 1) DMR_Send_expand(vector, localSize, DMR_INTERCOMM);\
-            else if (DMR_action == 2) DMR_Send_shrink(vector, localSize, DMR_INTERCOMM);\
-            DMR_Detach(DMR_action, DMR_nprocs, DMR_managementHost, DMR_dependentJobId, DMR_socketThread);\
-        }\
+        DMR_it++;\
+        DMR_action = DMR_Reconfiguration(argv, DMR_min, DMR_max, DMR_step, DMR_pref, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId);\
+        if (DMR_action > 0 && DMR_comm_rank == 0) MPI_Ssend(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM);\
+        if (DMR_action == 1) DMR_Send_expand(vector, SIZE, DMR_INTERCOMM);\
+        else if (DMR_action == 2) DMR_Send_shrink(vector, SIZE, DMR_INTERCOMM);\
+        DMR_Detach(DMR_action, DMR_nprocs, DMR_managementHost, DMR_dependentJobId, DMR_socketThread);\
     }\
-    if (world_rank == 0) remove(DMR_filename);\
 }\
-
-int read_state(){
-    int i;
-    FILE *DMR_file = fopen (DMR_filename, "r");
-    fscanf(DMR_file, "%d", &i);
-    fclose(DMR_file);
-    return(i);
-}
-
-void save_state(int i){
-    FILE *DMR_file = fopen (DMR_filename, "w");
-    fprintf(DMR_file, "%d", i+1);
-    fclose(DMR_file);
-}
 
 int get_action(int *action, int *nc, int it){
     if (it%3==1){
@@ -141,6 +123,6 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
         pthread_t *socketThread, char **managementHost, int *dependentJobId);
 void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJobId, pthread_t socketThread);
 void DMR_Send_expand(double *data, int size, MPI_Comm DMR_INTERCOM);
-void DMR_Recv_expand(double **data, int *size, MPI_Comm DMR_INTERCOM);
+void DMR_Recv_expand(double **data, int size, MPI_Comm DMR_INTERCOM);
 void DMR_Send_shrink(double *data, int size, MPI_Comm DMR_INTERCOM);
-void DMR_Recv_shrink(double **data, int *size, MPI_Comm DMR_INTERCOM);
+void DMR_Recv_shrink(double **data, int size, MPI_Comm DMR_INTERCOM);

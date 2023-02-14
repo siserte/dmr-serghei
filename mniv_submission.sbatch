@@ -1,23 +1,23 @@
 #!/bin/bash
-#SBATCH --time=02:00:00
+#SBATCH --time=00:10:00
 #SBATCH --exclusive
 #SBATCH --qos=debug
 #SBATCH -N9
 
-SLURM_BIN=$HOME/apps/install/slurm/bin
-SLURM_SBIN=$HOME/apps/install/slurm/sbin
-SLURM_CONF_DIR=$HOME/apps/source/DMR/slurm-confdir
+SLURM_BIN=$INSTALL_PATH/slurm/bin
+SLURM_SBIN=$INSTALL_PATH/slurm/sbin
+SLURM_CONF_DIR=$HOME/slurm-confdir
 SLURM_CONF_FILE=$SLURM_CONF_DIR/slurm.conf
 
 i=0;
 nodes=""
 coma=","
 cp $SLURM_CONF_DIR/slurm.conf.base $SLURM_CONF_FILE
-rm -rf $HOME/apps/install/slurm/var/slurm*
-rm -rf $HOME/apps/install/slurm/lock/resize
+rm -rf $INSTALL_PATH/slurm/var/slurm*
+rm -rf $INSTALL_PATH/slurm/lock/resize
 touch hostfile.txt
 
-echo "" >  $HOME/apps/install/slurm/var/accounting
+echo "" >  $INSTALL_PATH/slurm/var/accounting
 
 NODELIST="$(scontrol show hostname $SLURM_JOB_NODELIST | paste -d -s)"
 for node in $NODELIST; do
@@ -39,7 +39,7 @@ NODELIST="$(scontrol show hostname $SLURM_JOB_NODELIST | paste -d, -s)"
 mpiexec -n $NNODES --hosts=$NODELIST hostname
 
 
-MYSLURM_ROOT=${HOME}/apps/install/slurm
+MYSLURM_ROOT=${INSTALL_PATH}/slurm
 MYSLURM_USER=${USER}
 MYSLURM_CONF_DIR=$SLURM_CONF_DIR
 
@@ -69,7 +69,7 @@ sed -e "s|@MYSLURM_MASTER@|${MYSLURM_MASTER}|g" \
 chmod a+x mywrapper.sh
 
 ###Remove & for interactive use!!!
-srun -n 9 /home/bsc21/bsc21334/apps/source/DMR/mywrapper.sh &
+srun -n 9 mywrapper.sh &
 ###
 
 sleep 10
@@ -78,6 +78,15 @@ export SLURM_CONF=$SLURM_CONF_FILE
 $SLURM_BIN/sinfo
 
 $SLURM_BIN/sbatch -JsergioJob1 -N1 launch.sh &
+
+if false; then
+sleep 4
+$SLURM_BIN/sbatch -JsergioJob2 -N2 launch.sh &
+sleep 2
+$SLURM_BIN/sbatch -JsergioJob3 -N4 launch.sh &
+sleep 1
+$SLURM_BIN/sbatch -JsergioJob4 -N8 launch.sh &
+fi
 
 $SLURM_BIN/squeue
 $SLURM_BIN/sinfo

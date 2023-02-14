@@ -1,9 +1,10 @@
 DIR	=	/home/bsc21/bsc21334/apps
+INSTALL_DIR = $(DIR)/install-mpich
 APP = 	source/DMR
 DMRFLAGS = -I$(DIR)/$(APP) -L$(DIR)/$(APP) -ldmr
 FLAGS  = -O3 -Wall 
-MPIFLAGS    = -I$(DIR)/install/mpich-3.2/include -L$(DIR)/install/mpich-3.2/lib -lmpi
-SLURMFLAGS  = -I/home/bsc21/bsc21334/apps/install/slurm/include -L/home/bsc21/bsc21334/apps/install/slurm/lib -lslurm
+MPIFLAGS    = -I$(INSTALL_DIR)/mpich-3.2/include -L$(INSTALL_DIR)/mpich-3.2/lib -lmpi
+SLURMFLAGS  = -I$(INSTALL_DIR)/slurm/include -L$(INSTALL_DIR)/slurm/lib -lslurm
 
 all:  clean lib sleep
 

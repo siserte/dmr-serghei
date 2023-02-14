@@ -9,7 +9,7 @@
 //#include "spawnlib.h"
 
 #define DURATION 3600
-#define STEPS 20
+#define STEPS 10
 //#define SIZE 1024
 #define SIZE 131072
 //#define SIZE 268435456 // 2^28
@@ -18,8 +18,9 @@
 #define BLOCKSIZE 128
 #define NBLOCKS SIZE / BLOCKSIZE
 
-void initialize_data(int size, double **vector)
+void initialize_data(double **vector, int world_size, int world_rank)
 {
+	int size = SIZE / world_size;
     (*vector) = (double *)malloc(size * sizeof(double));
     for (int i = 0; i < size; i++)
     {
@@ -27,12 +28,14 @@ void initialize_data(int size, double **vector)
     }
 }
 
-void compute(int i, int world_size, int world_rank, int bytes)
+void compute(int i, int world_size, int world_rank)
 {
     int durStep = DURATION / world_size;
+	int bytesStep = SIZE / world_size;
     if (world_rank == 0)
-        printf("[%d/%d] COMPUTE: %s(%s,%d) - Step %d doing a sleep of %d seconds (bytes per rank %d)\n", world_rank, world_size, __FILE__, __func__, __LINE__, i, durStep, bytes);
+        printf("[%d/%d] COMPUTE: %s(%s,%d) - Step %d doing a sleep of %d seconds (bytes per rank %d)\n", world_rank, world_size, __FILE__, __func__, __LINE__, i, durStep, bytesStep);
     // sleep(durStep);
+	sleep(1);
 }
 
 // USAGE ./sleepOf
@@ -50,11 +53,14 @@ int main(int argc, char **argv)
     //printf("(sergio): %s(%s,%d)  %d/%d in %s\n", __FILE__, __func__, __LINE__, world_rank, world_size, name);
     fflush(stdout);
 
-    int localSize = SIZE / world_size;
     double *vector;
 
-    DMR_RECONFIGURATION(STEPS, initialize_data(localSize, &vector), compute(i, world_size, world_rank, localSize));
+	//int STEPS = world_size * 10;
+    DMR_RECONFIGURATION(STEPS, initialize_data(&vector, world_size, world_rank), compute(DMR_it, world_size, world_rank));
 
+	free(vector);
+	
+	//printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
     MPI_Finalize();
     return 0;
 }

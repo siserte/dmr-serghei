@@ -4082,6 +4082,45 @@ struct select_jobinfo {
     char hostlist[2048];
 };
 
+/************************************************************************************/
+
+#include <time.h>
+//srand(0);
+
+int get_reconf_size(){
+	int NSIZESSIZE = 4;
+	int RECONFARRAY[] = {1, 2, 4, 8};
+	srand(time(NULL));
+	int index = rand() % NSIZESSIZE;
+	int size = RECONFARRAY[index];
+	return size;
+}
+
+//return random action
+extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
+        enum select_jobdata_type data_type, void *data) {
+    if (data_type == SELECT_JOBDATA_INFO) {
+        hostlist_t hl = slurm_hostlist_create(jobinfo->hostlist);
+        char *host = slurm_hostlist_shift(hl);
+        strcpy((char *) data, host);
+        slurm_hostlist_destroy(hl);
+        return SLURM_SUCCESS;
+    } else if (data_type == SELECT_JOBDATA_ACTION) {
+		jobinfo->action = 0;
+		jobinfo->resultantNodes = get_reconf_size();
+		if (jobinfo->resultantNodes > jobinfo->currentNodes) { //expand
+			jobinfo->action = 1;
+		} else if (jobinfo->resultantNodes < jobinfo->currentNodes) { //shrink
+			jobinfo->action = 2;
+		} else { //nothing
+		}
+		//printf("(sergio): %s(%s,%d) action %d from %d to %d\n", __FILE__, __func__, __LINE__, jobinfo->action, jobinfo->currentNodes, jobinfo->resultantNodes);
+	}
+    return SLURM_SUCCESS;
+}
+
+/*
+//expand step by step up to 8, and then shrink to 1
 extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
         enum select_jobdata_type data_type, void *data) {
     if (data_type == SELECT_JOBDATA_INFO) {
@@ -4104,7 +4143,7 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
 	}
     return SLURM_SUCCESS;
 }
-/*
+
 extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
         enum select_jobdata_type data_type, void *data) {
     if (data_type == SELECT_JOBDATA_INFO) {
