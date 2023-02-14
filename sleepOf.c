@@ -56,9 +56,17 @@ int main(int argc, char **argv)
     double *vector;
 
 	//int STEPS = world_size * 10;
-    DMR_RECONFIGURATION(STEPS, initialize_data(&vector, world_size, world_rank), compute(DMR_it, world_size, world_rank));
+    DMR_INIT(initialize_data(&vector, world_size, world_rank));
 
-	free(vector);
+    while (DMR_it < STEPS) {
+        compute(DMR_it, world_size, world_rank);
+        DMR_it++;
+        DMR_RECONFIGURATION();
+    }
+	
+    DMR_FINALIZE();
+
+    free(vector);
 	
 	//printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
     MPI_Finalize();

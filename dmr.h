@@ -33,11 +33,7 @@ typedef struct select_jobinfo {
     char hostlist[STR_SIZE]; /**< @brief IN List of hosts currently allocated. This is used to select the manager host for shrinking. */
 } _dmr_slurm_jobinfo_t;
 
-#define DMR_RECONFIGURATION(DMR_ts, DMR_initialize, DMR_compute) {\
-    int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it, DMR_action, DMR_nprocs, DMR_dependentJobId;\
-    char *DMR_managementHost;\
-    pthread_t DMR_socketThread;\
-    int DMR_min = 1, DMR_max = 8, DMR_step = 2, DMR_pref = 0;\
+#define DMR_INIT(DMR_initialize) {\
     MPI_Comm_size(MPI_COMM_WORLD, &DMR_comm_size);\
     MPI_Comm_rank(MPI_COMM_WORLD, &DMR_comm_rank);\
     MPI_Comm_get_parent(&DMR_INTERCOMM);\
@@ -52,15 +48,17 @@ typedef struct select_jobinfo {
         DMR_it = 0;\
         DMR_initialize;\
     }\
-    for (; DMR_it < DMR_ts;){\
-        DMR_compute;\
-        DMR_it++;\
-        DMR_action = DMR_Reconfiguration(argv, DMR_min, DMR_max, DMR_step, DMR_pref, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId);\
-        if (DMR_action > 0 && DMR_comm_rank == 0) MPI_Ssend(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM);\
-        if (DMR_action == 1) DMR_Send_expand(vector, SIZE, DMR_INTERCOMM);\
-        else if (DMR_action == 2) DMR_Send_shrink(vector, SIZE, DMR_INTERCOMM);\
-        DMR_Detach(DMR_action, DMR_nprocs, DMR_managementHost, DMR_dependentJobId, DMR_socketThread);\
-    }\
+}\
+
+#define DMR_RECONFIGURATION() {\
+    DMR_action = DMR_Reconfiguration(argv, DMR_min, DMR_max, DMR_step, DMR_pref, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId);\
+    if (DMR_action > 0 && DMR_comm_rank == 0) MPI_Ssend(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM);\
+    if (DMR_action == 1) DMR_Send_expand(vector, SIZE, DMR_INTERCOMM);\
+    else if (DMR_action == 2) DMR_Send_shrink(vector, SIZE, DMR_INTERCOMM);\
+    DMR_Detach(DMR_action, DMR_nprocs, DMR_managementHost, DMR_dependentJobId, DMR_socketThread);\
+}\
+
+#define DMR_FINALIZE() {\
 }\
 
 int get_action(int *action, int *nc, int it){
@@ -119,6 +117,10 @@ void SLURMbuildHostLists(hostlist_t hl, std::vector<std::string>& tokensParams, 
 }
 
 MPI_Comm DMR_INTERCOMM;
+int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it, DMR_action, DMR_nprocs, DMR_dependentJobId;
+char *DMR_managementHost;
+pthread_t DMR_socketThread;
+int DMR_min = 1, DMR_max = 8, DMR_step = 2, DMR_pref = 0;
 int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int *nnodes, MPI_Comm *intercomm,
         pthread_t *socketThread, char **managementHost, int *dependentJobId);
 void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJobId, pthread_t socketThread);
