@@ -12,6 +12,9 @@
 #include <strings.h>
 #include <string.h>
 
+//#include "dlb_talp.h"
+//#include "dlb.h"
+
 #define STR_SIZE 2048           /**< @brief Standard size for strings. **/
 #define PORT 8262               /**< @brief Communication port for sockets when shrinking. */
 #undef SO_REUSEPORT             /**< @brief Clear the macro because it may be already defined. */

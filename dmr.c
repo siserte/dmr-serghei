@@ -2,28 +2,28 @@
 
 void DMR_Send_shrink(double *data, int size, MPI_Comm DMR_INTERCOMM)
 {
-    //printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
+    // printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
     int my_rank, comm_size, intercomm_size, factor, dst;
     MPI_Comm_rank(MPI_COMM_WORLD, &my_rank);
     MPI_Comm_size(MPI_COMM_WORLD, &comm_size);
     MPI_Comm_remote_size(DMR_INTERCOMM, &intercomm_size);
     factor = comm_size / intercomm_size;
     dst = my_rank / factor;
-	int localSize = size / comm_size;
+    int localSize = size / comm_size;
     MPI_Ssend(data, localSize, MPI_DOUBLE, dst, 0, DMR_INTERCOMM);
-    //printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
+    // printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
 }
 
 void DMR_Recv_shrink(double **data, int size, MPI_Comm DMR_INTERCOMM)
 {
-    //printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
+    // printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
     int my_rank, comm_size, parent_size, src, factor, iniPart, i;
     MPI_Comm_rank(MPI_COMM_WORLD, &my_rank);
     MPI_Comm_size(MPI_COMM_WORLD, &comm_size);
     MPI_Comm_remote_size(DMR_INTERCOMM, &parent_size);
     factor = parent_size / comm_size;
     int localSize = size / comm_size;
-	int remoteSize = size / parent_size;
+    int remoteSize = size / parent_size;
     *data = (double *)malloc(localSize * sizeof(double));
     for (i = 0; i < factor; i++)
     {
@@ -31,7 +31,7 @@ void DMR_Recv_shrink(double **data, int size, MPI_Comm DMR_INTERCOMM)
         iniPart = remoteSize * i;
         MPI_Recv((*data) + iniPart, remoteSize, MPI_DOUBLE, src, 0, DMR_INTERCOMM, MPI_STATUS_IGNORE);
     }
-    //printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
+    // printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
 }
 
 void DMR_Send_expand(double *data, int size, MPI_Comm DMR_INTERCOMM)
@@ -43,14 +43,14 @@ void DMR_Send_expand(double *data, int size, MPI_Comm DMR_INTERCOMM)
     MPI_Comm_remote_size(DMR_INTERCOMM, &intercomm_size);
     factor = intercomm_size / comm_size;
     int localSize = size / comm_size;
-	int remoteSize = size / intercomm_size;
+    int remoteSize = size / intercomm_size;
     for (int i = 0; i < factor; i++)
     {
         dst = my_rank * factor + i;
         iniPart = remoteSize * i;
-        //printf("(sergio): %s(%s,%d): %d send to %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, dst, remoteSize);
+        // printf("(sergio): %s(%s,%d): %d send to %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, dst, remoteSize);
         MPI_Ssend(data + iniPart, remoteSize, MPI_DOUBLE, dst, 0, DMR_INTERCOMM);
-		//printf("(sergio): %s(%s,%d): %d send to %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, dst, remoteSize);
+        // printf("(sergio): %s(%s,%d): %d send to %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, dst, remoteSize);
     }
 }
 
@@ -62,13 +62,13 @@ void DMR_Recv_expand(double **data, int size, MPI_Comm DMR_INTERCOMM)
     MPI_Comm_size(MPI_COMM_WORLD, &comm_size);
     MPI_Comm_remote_size(DMR_INTERCOMM, &parent_size);
     factor = comm_size / parent_size;
-	int localSize = size / comm_size;
-	int remoteSize = size / parent_size;
+    int localSize = size / comm_size;
+    int remoteSize = size / parent_size;
     (*data) = (double *)malloc(localSize * sizeof(double));
     src = my_rank / factor;
-    //printf("(sergio): %s(%s,%d): %d recv from %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, src, localSize);
+    // printf("(sergio): %s(%s,%d): %d recv from %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, src, localSize);
     MPI_Recv((*data), localSize, MPI_DOUBLE, src, 0, DMR_INTERCOMM, MPI_STATUS_IGNORE);
-	//printf("(sergio): %s(%s,%d): %d recv from %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, src, localSize);
+    // printf("(sergio): %s(%s,%d): %d recv from %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, src, localSize);
 }
 
 void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJobId, pthread_t socketThread)
@@ -81,80 +81,84 @@ void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJo
 
     MPI_Barrier(MPI_COMM_WORLD);
 
-	if (action > 0){
-		switch(action){
-			case 1:{
-				break;
-			}
-			case 2:{
-				//printf("(sergio)[%d]: %s(%s,%d) - proc: %s world: %d - current: %d - %s\n", getpid(), __FILE__, __func__, __LINE__, processor_name, world_rank, currNodes, managementHost);
-				if (world_rank >= currNodes)
-				{
-					pid_t pid = fork();
-					if (pid == -1)
-					{
-						fprintf(stderr, "Fork error\n");
-						exit(-1);
-					}
-					else if (pid == 0)
-					{ // forked processes in the rest of the ranks are clients
-						//printf("\t(sergio): %s(%s,%d) - %s %d\n", __FILE__, __func__, __LINE__, processor_name, world_rank);
-						int sockfd;
-						struct sockaddr_in serv_addr;
-						struct hostent *server;
-						sockfd = socket(AF_INET, SOCK_STREAM, 0);
-						if (sockfd < 0)
-						{
-							printf("ERROR opening socket");
-							exit(-1);
-						}
-						server = gethostbyname(managementHost); // managementHost);
-						if (server == NULL)
-						{
-							fprintf(stderr, "ERROR, no such host (%s)\n", managementHost);
-							exit(-1);
-						}
-						bzero((char *)&serv_addr, sizeof(serv_addr));
-						// memset(&serv_addr, '\0', sizeof(serv_addr));
-						serv_addr.sin_family = AF_INET;
-						bcopy((char *)server->h_addr, (char *)&serv_addr.sin_addr.s_addr, server->h_length);
-						serv_addr.sin_port = htons(PORT);
-						while (getppid() != 1)
-						{
-							// printf("\t(sergio): %s(%s,%d) - %s %d - pid %d, ppid %d\n", __FILE__, __func__, __LINE__, processor_name, world_rank, getpid(), getppid());
-							sleep(1);
-						}
-						//printf("Before connecting from %s to %s - Socket: %d, size: %lu\n", processor_name, managementHost, sockfd, sizeof(serv_addr));
-						// printf("PID: %d [%d/%d] PPID: %d - Before connecting From %s to %s (on socket %d - %lu len - (fam %i, addr %d, port %i)\n", getpid(), world_rank, world_size, getppid(), processor_name, _managementHost, sockfd, sizeof (serv_addr), serv_addr.sin_family, serv_addr.sin_addr.s_addr, serv_addr.sin_port);
-						int newconnect = connect(sockfd, (struct sockaddr *)&serv_addr, sizeof(serv_addr));
-						//printf("PID: %d [%d/%d] PPID: %d - After connecting (return %d) From %s to %s (on socket %d - %lu len - (fam %i, addr %d, port %i)\n", getpid(), world_rank, world_size, getppid(), newconnect, processor_name, managementHost, sockfd, sizeof(serv_addr), serv_addr.sin_family, serv_addr.sin_addr.s_addr, serv_addr.sin_port);
-						if (newconnect < 0)
-						{
-							fprintf(stderr, "PID: %d [%d/%d] ERROR connecting (return %d) From %s to %s (on socket %d - %lu len - (fam %i, addr %d, port %i)", getpid(), world_rank, world_size, newconnect, processor_name, managementHost, sockfd, sizeof(serv_addr), serv_addr.sin_family, serv_addr.sin_addr.s_addr, serv_addr.sin_port);
-							exit(-1);
-						}
-						//printf("After connecting from %s to %s - Socket: %d, size: %lu\n", processor_name, managementHost, sockfd, sizeof(serv_addr));
-						close(sockfd);
-						_exit(0);
-					}
-				}
-				else if (world_rank == 0)
-				{
-					pthread_join(socketThread, NULL);
-					job_desc_msg_t job_update;
-					slurm_init_job_desc_msg(&job_update);
-					job_update.job_id = dependentJobId;
-					job_update.min_nodes = currNodes;
-					//printf("¿?¿?¿?¿?¿?[%d/%d] Deallocate last %d hosts (expand job %d, min_nodes %d)\n", world_rank, world_size, world_size - currNodes, job_update.job_id, job_update.min_nodes);
-					sleep(1); // auxiliary wait for marenostrum (con 2 segundos funciona bien)
-					slurm_update_job(&job_update);
-					// printf("¿?¿?¿?¿?¿?[%d/%d] finish update\n", world_rank, world_size);
-				}
-			}
-		}
-		//printf("### [%d]-> %s(%s,%d) || Exiting... rank %d/%d from %s\n", getpid(), __func__, __FILE__, __LINE__, world_rank, world_size, processor_name);
-		exit(0);
-	}
+    if (action > 0)
+    {
+        switch (action)
+        {
+        case 1:
+        {
+            break;
+        }
+        case 2:
+        {
+            // printf("(sergio)[%d]: %s(%s,%d) - proc: %s world: %d - current: %d - %s\n", getpid(), __FILE__, __func__, __LINE__, processor_name, world_rank, currNodes, managementHost);
+            if (world_rank >= currNodes)
+            {
+                pid_t pid = fork();
+                if (pid == -1)
+                {
+                    fprintf(stderr, "Fork error\n");
+                    exit(-1);
+                }
+                else if (pid == 0)
+                { // forked processes in the rest of the ranks are clients
+                    // printf("\t(sergio): %s(%s,%d) - %s %d\n", __FILE__, __func__, __LINE__, processor_name, world_rank);
+                    int sockfd;
+                    struct sockaddr_in serv_addr;
+                    struct hostent *server;
+                    sockfd = socket(AF_INET, SOCK_STREAM, 0);
+                    if (sockfd < 0)
+                    {
+                        printf("ERROR opening socket");
+                        exit(-1);
+                    }
+                    server = gethostbyname(managementHost); // managementHost);
+                    if (server == NULL)
+                    {
+                        fprintf(stderr, "ERROR, no such host (%s)\n", managementHost);
+                        exit(-1);
+                    }
+                    bzero((char *)&serv_addr, sizeof(serv_addr));
+                    // memset(&serv_addr, '\0', sizeof(serv_addr));
+                    serv_addr.sin_family = AF_INET;
+                    bcopy((char *)server->h_addr, (char *)&serv_addr.sin_addr.s_addr, server->h_length);
+                    serv_addr.sin_port = htons(PORT);
+                    while (getppid() != 1)
+                    {
+                        // printf("\t(sergio): %s(%s,%d) - %s %d - pid %d, ppid %d\n", __FILE__, __func__, __LINE__, processor_name, world_rank, getpid(), getppid());
+                        sleep(1);
+                    }
+                    // printf("Before connecting from %s to %s - Socket: %d, size: %lu\n", processor_name, managementHost, sockfd, sizeof(serv_addr));
+                    //  printf("PID: %d [%d/%d] PPID: %d - Before connecting From %s to %s (on socket %d - %lu len - (fam %i, addr %d, port %i)\n", getpid(), world_rank, world_size, getppid(), processor_name, _managementHost, sockfd, sizeof (serv_addr), serv_addr.sin_family, serv_addr.sin_addr.s_addr, serv_addr.sin_port);
+                    int newconnect = connect(sockfd, (struct sockaddr *)&serv_addr, sizeof(serv_addr));
+                    // printf("PID: %d [%d/%d] PPID: %d - After connecting (return %d) From %s to %s (on socket %d - %lu len - (fam %i, addr %d, port %i)\n", getpid(), world_rank, world_size, getppid(), newconnect, processor_name, managementHost, sockfd, sizeof(serv_addr), serv_addr.sin_family, serv_addr.sin_addr.s_addr, serv_addr.sin_port);
+                    if (newconnect < 0)
+                    {
+                        fprintf(stderr, "PID: %d [%d/%d] ERROR connecting (return %d) From %s to %s (on socket %d - %lu len - (fam %i, addr %d, port %i)", getpid(), world_rank, world_size, newconnect, processor_name, managementHost, sockfd, sizeof(serv_addr), serv_addr.sin_family, serv_addr.sin_addr.s_addr, serv_addr.sin_port);
+                        exit(-1);
+                    }
+                    // printf("After connecting from %s to %s - Socket: %d, size: %lu\n", processor_name, managementHost, sockfd, sizeof(serv_addr));
+                    close(sockfd);
+                    _exit(0);
+                }
+            }
+            else if (world_rank == 0)
+            {
+                pthread_join(socketThread, NULL);
+                job_desc_msg_t job_update;
+                slurm_init_job_desc_msg(&job_update);
+                job_update.job_id = dependentJobId;
+                job_update.min_nodes = currNodes;
+                // printf("¿?¿?¿?¿?¿?[%d/%d] Deallocate last %d hosts (expand job %d, min_nodes %d)\n", world_rank, world_size, world_size - currNodes, job_update.job_id, job_update.min_nodes);
+                sleep(1); // auxiliary wait for marenostrum (con 2 segundos funciona bien)
+                slurm_update_job(&job_update);
+                // printf("¿?¿?¿?¿?¿?[%d/%d] finish update\n", world_rank, world_size);
+            }
+        }
+        }
+        // printf("### [%d]-> %s(%s,%d) || Exiting... rank %d/%d from %s\n", getpid(), __func__, __FILE__, __LINE__, world_rank, world_size, processor_name);
+        exit(0);
+    }
 }
 
 /**
@@ -261,16 +265,49 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
         *nc = jobinfo->resultantNodes;
 
         printf("[%d]-> %s(%s,%d) || Action: %d to result in %d nodes - Current nodes %d, while in slurm %d\n", getpid(), __func__, __FILE__, __LINE__, jobinfo->action, jobinfo->resultantNodes, world_size, MasterInfo->job_array->num_nodes);
-        
-        if (action == 2) {
-            *socketThread = (pthread_t) 0;
-            *managementHost = (char *) malloc(sizeof (char) * MPI_MAX_PROCESSOR_NAME);
+
+        if (action == 2)
+        {
+            *socketThread = (pthread_t)0;
+            *managementHost = (char *)malloc(sizeof(char) * MPI_MAX_PROCESSOR_NAME);
             strcpy(*managementHost, processor_name);
         }
-        
+
         free(jobinfo);
         slurm_free_job_info_msg(MasterInfo);
+        /*
+        dlb_pop_metrics_t pop_metrics;
+        DLB_TALP_CollectPOPMetrics(DLB_MPI_REGION, &pop_metrics);
 
+        fprintf(stderr,
+                "(sergio): %s(%s,%d) - action %d to end with %d nodes\n"
+                "name: %s\n"
+                "total_cpus: %d\n"
+                "total_nodes: %d\n"
+                "elapsed_time: %" PRId64 "\n"
+                "elapsed_useful: %" PRId64 "\n"
+                "app_sum_useful: %" PRId64 "\n"
+                "node_sum_useful: %" PRId64 "\n"
+                "parallel_efficiency: %f\n"
+                "communication_efficiency: %f\n"
+                "lb: %f\n"
+                "lb_in: %f\n"
+                "lb_out: %f\n"
+                "-------------------------------------------\n",
+                __FILE__, __func__, __LINE__, action, *nc,
+                pop_metrics.name,
+                pop_metrics.total_cpus,
+                pop_metrics.total_nodes,
+                pop_metrics.elapsed_time,
+                pop_metrics.elapsed_useful,
+                pop_metrics.app_sum_useful,
+                pop_metrics.node_sum_useful,
+                pop_metrics.parallel_efficiency,
+                pop_metrics.communication_efficiency,
+                pop_metrics.lb,
+                pop_metrics.lb_in,
+                pop_metrics.lb_out);
+        */
         switch (action)
         {
         case 0:
@@ -326,7 +363,7 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
         case 2:
         { // shrink
             int n = world_size - *nc;
-            //printf("(sergio)[%d]: %s(%s,%d) - %d %d %d\n", getpid(), __FILE__, __func__, __LINE__, world_size, *nnodes, n);
+            // printf("(sergio)[%d]: %s(%s,%d) - %d %d %d\n", getpid(), __FILE__, __func__, __LINE__, world_size, *nnodes, n);
             if (pthread_create(socketThread, NULL, listener, (void *)&n) < 0)
             {
                 fprintf(stderr, "could not create thread");
@@ -468,9 +505,9 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
             {
                 slurm_perror((char *)"%%%%%% No info %%%%%%");
                 exit(1);
-            }    
+            }
             readableHostlistTruncated(MasterInfo->job_array[0].nodes, currHostnames, *nc);
-            //printf("[%d]-> %s(%s,%d) || %s - %s\n", getpid(), __func__, __FILE__, __LINE__, currHostnames, MasterInfo->job_array[0].nodes);
+            // printf("[%d]-> %s(%s,%d) || %s - %s\n", getpid(), __func__, __FILE__, __LINE__, currHostnames, MasterInfo->job_array[0].nodes);
             slurm_free_job_info_msg(MasterInfo);
         }
         MPI_Bcast(currHostnames, STR_SIZE + 1, MPI_CHAR, 0, MPI_COMM_WORLD);
