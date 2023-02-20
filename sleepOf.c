@@ -50,7 +50,7 @@ int main(int argc, char **argv)
     int len;
     char name[MPI_MAX_PROCESSOR_NAME];
     MPI_Get_processor_name(name, &len);
-    //printf("(sergio): %s(%s,%d)  %d/%d in %s\n", __FILE__, __func__, __LINE__, world_rank, world_size, name);
+    printf("(sergio): %s(%s,%d)  %d/%d in %s\n", __FILE__, __func__, __LINE__, world_rank, world_size, name);
     fflush(stdout);
 
     double *vector;

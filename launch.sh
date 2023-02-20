@@ -2,11 +2,11 @@
 
 ##SBATCH --job-name=dmr
 #SBATCH --output=slurm-dmr_%j.out
-#SBATCH --error=slurm-dmr_%j.err
+##SBATCH --error=slurm-dmr_%j.err
 
 export PATH=$INSTALL_PATH/slurm/bin:$PATH
 NODELIST="$(scontrol show hostname $SLURM_JOB_NODELIST | paste -d, -s)"
 #echo $NODELIST
 
-mpiexec -n $SLURM_JOB_NUM_NODES -hosts $NODELIST ./sleepOf
-
+#LD_PRELOAD="$DLB_HOME/lib/libdlb_mpi.so" DLB_ARGS="--talp --talp-external-profiler --quiet" mpirun -n $SLURM_JOB_NUM_NODES -hosts $NODELIST ./sleepOf
+mpirun -n $SLURM_JOB_NUM_NODES -hosts $NODELIST ./sleepOf
