@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --time=00:10:00
+#SBATCH --time=02:00:00
 #SBATCH --exclusive
 #SBATCH --qos=debug
 #SBATCH -N9

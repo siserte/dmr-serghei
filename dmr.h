@@ -146,7 +146,7 @@ void SLURMbuildHostLists(hostlist_t hl, std::vector<std::string> &tokensParams, 
 void talp_print(dlb_pop_metrics_t *pop_metrics, int rank, int size)
 {
     printf(
-        "[%d/%d]: %s(%s,%d)\n"
+        "[%d/%d]: %s(%s,%d) "
         "name: %s\n"
         "total_cpus: %d\n"
         "total_nodes: %d\n"

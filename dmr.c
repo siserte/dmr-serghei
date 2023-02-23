@@ -463,7 +463,7 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
         }*/
 
         // printf("(sergio): %s(%s,%d) nc %d %s\n", __FILE__, __func__, __LINE__, nc, finalNodelist);
-        //  DLB_Finalize();
+        DLB_Finalize();
         MPI_Comm_spawn_multiple(*nc, &commands.front(), &argvs.front(), &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
         // MPI_Comm_spawn(argv[0], &argv[1], nc, MPI_INFO_NULL, 0, MPI_COMM_WORLD, DMR_INTERCOMM, errcodes);
         //  printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);

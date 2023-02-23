@@ -8,7 +8,7 @@
 #include "dmr.h"
 //#include "spawnlib.h"
 
-#define DURATION 3600
+#define DURATION 16
 #define STEPS 10
 //#define SIZE 1024
 #define SIZE 131072
@@ -34,7 +34,7 @@ void compute(int i, int world_size, int world_rank)
 	int bytesStep = SIZE / world_size;
     if (world_rank == 0)
         printf("[%d/%d] COMPUTE: %s(%s,%d) - Step %d doing a sleep of %d seconds (bytes per rank %d)\n", world_rank, world_size, __FILE__, __func__, __LINE__, i, durStep, bytesStep);
-    // sleep(durStep);
+    //sleep(durStep);
 	sleep(1);
 }
 
