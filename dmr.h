@@ -35,6 +35,9 @@ typedef struct select_jobinfo
     uint32_t currentNodes;   /**< @brief IN Current number or processes. */
     uint32_t resultantNodes; /**< @brief OUT Resultant number of processes. */
     char hostlist[STR_SIZE]; /**< @brief IN List of hosts currently allocated. This is used to select the manager host for shrinking. */
+    int64_t talp_etime;
+	float talp_pe;
+	float talp_lb;
 } _dmr_slurm_jobinfo_t;
 
 #define DMR_INIT(DMR_initialize)                                                             \

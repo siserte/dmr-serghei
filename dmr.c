@@ -255,6 +255,14 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
             slurm_free_job_info_msg(MasterInfo);
             slurm_load_job(&MasterInfo, procID, 0);
         }
+        
+        if (err == DLB_SUCCESS){
+            talp_print(&pop_metrics, world_rank, world_size);
+       		printf("(sergio): %s(%s,%d) TALP: elapsed time %f, parallel efficiency %f, load balance %f\n", __FILE__, __func__, __LINE__, pop_metrics.elapsed_time, pop_metrics.parallel_efficiency, pop_metrics.lb);
+        }else{
+            fprintf(stderr, "ERROR collecting POP metrics (errcode %d)\n", err);
+        }
+
         // Slurm chooses the action in the selection policy
         _dmr_slurm_jobinfo_t *jobinfo = (_dmr_slurm_jobinfo_t *)malloc(sizeof(_dmr_slurm_jobinfo_t));
         MasterInfo->job_array->select_jobinfo->data = jobinfo;
@@ -264,6 +272,9 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
         jobinfo->preference = (uint32_t)pref;
         jobinfo->step = (uint32_t)step;
         jobinfo->currentNodes = (uint32_t)world_size;
+        jobinfo->talp_etime = (int64_t)pop_metrics.elapsed_time;
+        jobinfo->talp_pe = (float)pop_metrics.parallel_efficiency;
+        jobinfo->talp_lb = (float)pop_metrics.lb;
         slurm_get_select_jobinfo(MasterInfo->job_array->select_jobinfo, SELECT_JOBDATA_ACTION, NULL);
 
         action = jobinfo->action;
@@ -280,11 +291,6 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
 
         free(jobinfo);
         slurm_free_job_info_msg(MasterInfo);
-
-        if (err == DLB_SUCCESS)
-            talp_print(&pop_metrics, world_rank, world_size);
-        else
-            fprintf(stderr, "ERROR collecting POP metrics (errcode %d)\n", err);
 
         switch (action)
         {
