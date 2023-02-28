@@ -4080,9 +4080,6 @@ struct select_jobinfo {
     uint32_t currentNodes;
     uint32_t resultantNodes;
     char hostlist[2048];
-	uint64_t talp_etime;
-	float talp_pe;
-	float talp_lb;
 };
 
 /************************************************************************************/
@@ -4118,7 +4115,6 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
 		} else { //nothing
 		}
 		//printf("(sergio): %s(%s,%d) action %d from %d to %d\n", __FILE__, __func__, __LINE__, jobinfo->action, jobinfo->currentNodes, jobinfo->resultantNodes);
-		printf("(sergio): %s(%s,%d) action %d from %d to %d - TALP: elapsed time %llu, parallel efficiency %f, load balance %f\n", __FILE__, __func__, __LINE__, jobinfo->action, jobinfo->currentNodes, jobinfo->resultantNodes, jobinfo->talp_etime, jobinfo->talp_pe, jobinfo->talp_lb);
 	}
     return SLURM_SUCCESS;
 }

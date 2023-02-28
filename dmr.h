@@ -12,9 +12,6 @@
 #include <strings.h>
 #include <string.h>
 
-#include "dlb_talp.h"
-#include "dlb.h"
-
 #define STR_SIZE 2048    /**< @brief Standard size for strings. **/
 #define PORT 8262        /**< @brief Communication port for sockets when shrinking. */
 #undef SO_REUSEPORT      /**< @brief Clear the macro because it may be already defined. */
@@ -35,9 +32,6 @@ typedef struct select_jobinfo
     uint32_t currentNodes;   /**< @brief IN Current number or processes. */
     uint32_t resultantNodes; /**< @brief OUT Resultant number of processes. */
     char hostlist[STR_SIZE]; /**< @brief IN List of hosts currently allocated. This is used to select the manager host for shrinking. */
-    int64_t talp_etime;
-	float talp_pe;
-	float talp_lb;
 } _dmr_slurm_jobinfo_t;
 
 #define DMR_INIT(DMR_initialize)                                                             \
@@ -144,38 +138,6 @@ void SLURMbuildHostLists(hostlist_t hl, std::vector<std::string> &tokensParams, 
         tokensParams.push_back(params);
         host = slurm_hostlist_shift(hl);
     }
-}
-
-void talp_print(dlb_pop_metrics_t *pop_metrics, int rank, int size)
-{
-    printf(
-        "[%d/%d]: %s(%s,%d) "
-        "name: %s\n"
-        "total_cpus: %d\n"
-        "total_nodes: %d\n"
-        "elapsed_time: %" PRId64 "\n"
-        "elapsed_useful: %" PRId64 "\n"
-        "app_sum_useful: %" PRId64 "\n"
-        "node_sum_useful: %" PRId64 "\n"
-        "parallel_efficiency: %f\n"
-        "communication_efficiency: %f\n"
-        "lb: %f\n"
-        "lb_in: %f\n"
-        "lb_out: %f\n"
-        "-------------------------------------------\n",
-        rank, size, __FILE__, __func__, __LINE__,
-        pop_metrics->name,
-        pop_metrics->total_cpus,
-        pop_metrics->total_nodes,
-        pop_metrics->elapsed_time,
-        pop_metrics->elapsed_useful,
-        pop_metrics->app_sum_useful,
-        pop_metrics->node_sum_useful,
-        pop_metrics->parallel_efficiency,
-        pop_metrics->communication_efficiency,
-        pop_metrics->lb,
-        pop_metrics->lb_in,
-        pop_metrics->lb_out);
 }
 
 MPI_Comm DMR_INTERCOMM;

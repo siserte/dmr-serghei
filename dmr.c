@@ -235,11 +235,6 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
     std::vector<std::string> tokensHost;
     int action = 0, counter = 0;
 
-    dlb_pop_metrics_t pop_metrics = {};
-    //printf("(sergio): %s(%s,%d) \n", __FILE__, __func__, __LINE__);
-    int err = DLB_TALP_CollectPOPMetrics(DLB_MPI_REGION, &pop_metrics);
-    //printf("(sergio): %s(%s,%d) \n", __FILE__, __func__, __LINE__);
-
     if (world_rank == 0)
     {
         char *pID = getenv("SLURM_JOBID");
@@ -255,13 +250,6 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
             slurm_free_job_info_msg(MasterInfo);
             slurm_load_job(&MasterInfo, procID, 0);
         }
-        
-        if (err == DLB_SUCCESS){
-            talp_print(&pop_metrics, world_rank, world_size);
-       		printf("(sergio): %s(%s,%d) TALP: elapsed time %f, parallel efficiency %f, load balance %f\n", __FILE__, __func__, __LINE__, pop_metrics.elapsed_time, pop_metrics.parallel_efficiency, pop_metrics.lb);
-        }else{
-            fprintf(stderr, "ERROR collecting POP metrics (errcode %d)\n", err);
-        }
 
         // Slurm chooses the action in the selection policy
         _dmr_slurm_jobinfo_t *jobinfo = (_dmr_slurm_jobinfo_t *)malloc(sizeof(_dmr_slurm_jobinfo_t));
@@ -272,9 +260,6 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
         jobinfo->preference = (uint32_t)pref;
         jobinfo->step = (uint32_t)step;
         jobinfo->currentNodes = (uint32_t)world_size;
-        jobinfo->talp_etime = (int64_t)pop_metrics.elapsed_time;
-        jobinfo->talp_pe = (float)pop_metrics.parallel_efficiency;
-        jobinfo->talp_lb = (float)pop_metrics.lb;
         slurm_get_select_jobinfo(MasterInfo->job_array->select_jobinfo, SELECT_JOBDATA_ACTION, NULL);
 
         action = jobinfo->action;
@@ -469,159 +454,9 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
         }*/
 
         // printf("(sergio): %s(%s,%d) nc %d %s\n", __FILE__, __func__, __LINE__, nc, finalNodelist);
-        DLB_Finalize();
         MPI_Comm_spawn_multiple(*nc, &commands.front(), &argvs.front(), &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
         // MPI_Comm_spawn(argv[0], &argv[1], nc, MPI_INFO_NULL, 0, MPI_COMM_WORLD, DMR_INTERCOMM, errcodes);
         //  printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
     }
-
-    /*
-        switch (action)
-        {
-        case 0:
-        {
-            break;
-        }
-        case 1:
-        { // expand
-            job_desc_msg_t job_update;
-            job_info_msg_t *MasterInfo, *ExpandInfo;
-            char *jID = getenv("SLURM_JOBID");
-            uint32_t jobID = atoi(jID);
-            char *finalNodelist = (char *)malloc(sizeof(char) * STR_SIZE);
-
-            if (world_rank == 0)
-            {
-                // printf("@@@[%d]-> %s(%s,%d)\n", getpid(), __func__, __FILE__, __LINE__);
-                slurm_load_job(&MasterInfo, jobID, 0);
-                if (MasterInfo == NULL || MasterInfo->record_count == 0)
-                {
-                    slurm_perror((char *)"%%%%%% No info %%%%%%");
-                    exit(1);
-                }
-                slurm_load_job(&ExpandInfo, *dependentJobId, 0);
-                if (ExpandInfo == NULL || ExpandInfo->record_count == 0)
-                {
-                    slurm_perror((char *)"%%%%%% No info %%%%%%");
-                    exit(1);
-                }
-
-                char currHostnames[2048], appendHostnames[2048];
-                readableHostlist(MasterInfo->job_array[0].nodes, currHostnames);
-                readableHostlist(ExpandInfo->job_array[0].nodes, appendHostnames);
-                sprintf(finalNodelist, "%s,%s", currHostnames, appendHostnames);
-                slurm_free_job_info_msg(ExpandInfo);
-                slurm_free_job_info_msg(MasterInfo);
-
-                //$ scontrol update jobid=$SLURM_JOBID NumNodes=0
-                slurm_init_job_desc_msg(&job_update);
-                job_update.job_id = *dependentJobId;
-                job_update.min_nodes = 0;
-                if (slurm_update_job(&job_update))
-                {
-                    slurm_perror((char *)"slurm_update_job error");
-                    exit(1);
-                }
-                // exit
-                if (slurm_kill_job(*dependentJobId, SIGKILL, 0))
-                {
-                    slurm_perror((char *)"slurm_kill_job error");
-                    exit(1);
-                }
-                //$ scontrol update jobid=$SLURM_JOBID NumNodes=ALL
-                // printf("[%d]-> %s(%s,%d) || %d\n", getpid(), __func__, __FILE__, __LINE__, job.min_nodes);
-                slurm_init_job_desc_msg(&job_update);
-                job_update.job_id = jobID;
-                job_update.min_nodes = INFINITE;
-                if (slurm_update_job(&job_update))
-                {
-                    slurm_perror((char *)"slurm_update_job error");
-                    exit(1);
-                }
-                // printf("(sergio): %s(%s,%d) %s\n", __FILE__, __func__, __LINE__, finalNodelist);
-            }
-
-            MPI_Bcast(finalNodelist, STR_SIZE + 1, MPI_CHAR, 0, MPI_COMM_WORLD);
-
-            hostlist_t hl = slurm_hostlist_create(finalNodelist);
-            SLURMbuildHostLists(hl, tokensParams, tokensHost, hostInstances);
-            slurm_hostlist_destroy(hl);
-
-            std::vector<char *> commands(*nc, argv[0]);
-            std::vector<int> num_processes(*nc, 1);
-            std::vector<char **> argvs(*nc);
-            MPI_Info *host_info = (MPI_Info *)malloc(sizeof(MPI_Info) * (*nc));
-            std::string host;
-
-            for (int i = 0; i < (*nc); i++)
-            {
-                MPI_Info_create(&host_info[i]);
-                host = tokensHost.at(i);
-                MPI_Info_set(host_info[i], "host", host.c_str());
-            }
-
-
-    // instead of slurm, we can query the runtime for getting the operation
-
-    // query pset_op:
-    // It returns de operations (that we are going to ignore because we already know it)
-    //  and the new pset.
-
-    // MPI_Sessions_set_pset_data (an A process publishes the inter_pset_name in the dictionary of B pset)
-
-    // MPI_Session_group_from_pset (interpset)
-    // MPI_Comm_from_group (intergroup)
-
-    // printf("(sergio): %s(%s,%d) nc %d %s\n", __FILE__, __func__, __LINE__, nc, finalNodelist);
-    // DLB_Finalize();
-    MPI_Comm_spawn_multiple(*nc, &commands.front(), &argvs.front(), &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
-    // MPI_Comm_spawn(argv[0], &argv[1], nc, MPI_INFO_NULL, 0, MPI_COMM_WORLD, DMR_INTERCOMM, errcodes);
-    //  printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
-    break;
-    }
-    case 2:
-    { // shrink
-        job_info_msg_t *MasterInfo;
-        char *pID = getenv("SLURM_JOBID");
-        uint32_t procID = atoi(pID);
-        char currHostnames[2048];
-
-        if (world_rank == 0)
-        {
-            slurm_load_job(&MasterInfo, procID, 0);
-            if (MasterInfo == NULL || MasterInfo->record_count == 0)
-            {
-                slurm_perror((char *)"%%%%%% No info %%%%%%");
-                exit(1);
-            }
-            readableHostlistTruncated(MasterInfo->job_array[0].nodes, currHostnames, *nc);
-            // printf("[%d]-> %s(%s,%d) || %s - %s\n", getpid(), __func__, __FILE__, __LINE__, currHostnames, MasterInfo->job_array[0].nodes);
-            slurm_free_job_info_msg(MasterInfo);
-        }
-        MPI_Bcast(currHostnames, STR_SIZE + 1, MPI_CHAR, 0, MPI_COMM_WORLD);
-
-        hostlist_t hl = slurm_hostlist_create(currHostnames);
-        SLURMbuildHostLists(hl, tokensParams, tokensHost, hostInstances);
-        slurm_hostlist_destroy(hl);
-
-        std::vector<char *> commands(*nc, argv[0]);
-        std::vector<int> num_processes(*nc, 1);
-        std::vector<char **> argvs(*nc);
-        MPI_Info *host_info = (MPI_Info *)malloc(sizeof(MPI_Info) * (*nc));
-        std::string host;
-
-        for (int i = 0; i < (*nc); i++)
-        {
-            MPI_Info_create(&host_info[i]);
-            host = tokensHost.at(i);
-            MPI_Info_set(host_info[i], "host", host.c_str());
-        }
-        // DLB_Finalize();
-        MPI_Comm_spawn_multiple(*nc, &commands.front(), &argvs.front(), &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
-        break;
-    }
-    */
-
-    // printf("[%d/%d](sergio): %s(%s,%d) %lu %d\n", world_rank, world_size, __FILE__, __func__, __LINE__, (unsigned long int) *socketThread, *nnodes);
     return action;
 }
