@@ -3,14 +3,13 @@
 #include "mpi.h"
 #include <unistd.h>
 #include "slurm/slurm.h"
-#include <string>
-#include <vector>
 #include <sys/types.h>
 #include <signal.h>
-#include <iostream>
+//#include <iostream>
 #include <netdb.h>
 #include <strings.h>
 #include <string.h>
+#include <pthread.h>
 
 #define STR_SIZE 2048    /**< @brief Standard size for strings. **/
 #define PORT 8262        /**< @brief Communication port for sockets when shrinking. */
@@ -41,14 +40,6 @@ typedef struct select_jobinfo
         MPI_Comm_get_parent(&DMR_INTERCOMM);                                                 \
         if (DMR_INTERCOMM != MPI_COMM_NULL)                                                  \
         {                                                                                    \
-            if (DMR_comm_rank == 0)                                                          \
-                MPI_Recv(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM, MPI_STATUS_IGNORE); \
-            MPI_Bcast(&DMR_it, 1, MPI_INT, 0, MPI_COMM_WORLD);                               \
-            MPI_Comm_remote_size(DMR_INTERCOMM, &DMR_parent_size);                           \
-            if (DMR_comm_size > DMR_parent_size)                                             \
-                DMR_Recv_expand(&vector, SIZE, DMR_INTERCOMM);                               \
-            else                                                                             \
-                DMR_Recv_shrink(&vector, SIZE, DMR_INTERCOMM);                               \
             MPI_Comm_disconnect(&DMR_INTERCOMM);                                             \
         }                                                                                    \
         else                                                                                 \
@@ -61,12 +52,6 @@ typedef struct select_jobinfo
 #define DMR_RECONFIGURATION()                                                                                                                                                   \
     {                                                                                                                                                                           \
         DMR_action = DMR_Reconfiguration(argv, DMR_min, DMR_max, DMR_step, DMR_pref, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId); \
-        if (DMR_action > 0 && DMR_comm_rank == 0)                                                                                                                               \
-            MPI_Ssend(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM);                                                                                                          \
-        if (DMR_action == 1)                                                                                                                                                    \
-            DMR_Send_expand(vector, SIZE, DMR_INTERCOMM);                                                                                                                       \
-        else if (DMR_action == 2)                                                                                                                                               \
-            DMR_Send_shrink(vector, SIZE, DMR_INTERCOMM);                                                                                                                       \
         DMR_Detach(DMR_action, DMR_nprocs, DMR_managementHost, DMR_dependentJobId, DMR_socketThread);                                                                           \
     }
 
@@ -125,6 +110,7 @@ void readableHostlist(char *nameExp, char *readableNames)
     slurm_hostlist_destroy(hl);
 }
 
+/*
 void SLURMbuildHostLists(hostlist_t hl, std::vector<std::string> &tokensParams, std::vector<std::string> &tokensHost, std::vector<int> &hostInstances)
 {
     std::string params = "none";
@@ -139,6 +125,7 @@ void SLURMbuildHostLists(hostlist_t hl, std::vector<std::string> &tokensParams, 
         host = slurm_hostlist_shift(hl);
     }
 }
+*/
 
 MPI_Comm DMR_INTERCOMM;
 int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it, DMR_action, DMR_nprocs, DMR_dependentJobId;

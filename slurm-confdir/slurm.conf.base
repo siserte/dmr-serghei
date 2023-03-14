@@ -4,8 +4,8 @@ SlurmdUser=bsc21334
 MailProg=/dev/null
 AuthType=auth/none
 CryptoType=crypto/openssl
-JobCredentialPrivateKey = /home/bsc21/bsc21334/slurm-confdir/slurm.key
-JobCredentialPublicCertificate = /home/bsc21/bsc21334/slurm-confdir/slurm.cert
+JobCredentialPrivateKey = /apps/dmr/slurm/confdir/slurm.key
+JobCredentialPublicCertificate = /apps/dmr/slurm/confdir/slurm.cert
 SlurmctldDebug=0
 SlurmdDebug=0
 
@@ -19,14 +19,14 @@ JobCompType=jobcomp/filetxt
 MessageTimeout=30
 FastSchedule=1
 
-StateSaveLocation=/home/bsc21/bsc21334/apps/install/slurm/var
-SlurmdSpoolDir=/home/bsc21/bsc21334/apps/install/slurm/var/slurmd.%n
-SlurmctldPidFile=/home/bsc21/bsc21334/apps/install/slurm/var/slurmctld.pid
-SlurmdPidFile=/home/bsc21/bsc21334/apps/install/slurm/var/slurmd.%n.pid
-SlurmctldLogFile=/home/bsc21/bsc21334/apps/install/slurm/var/slurmctld.log
-SlurmdLogFile=/home/bsc21/bsc21334/apps/install/slurm/var/slurmd.%n.log
-AccountingStorageLoc=/home/bsc21/bsc21334/apps/install/slurm/var/accounting
-JobCompLoc=/home/bsc21/bsc21334/apps/install/slurm/var/job_completions
+StateSaveLocation=/apps/dmr/slurm/var
+SlurmdSpoolDir=/apps/dmr/slurm/var/slurmd.%n
+SlurmctldPidFile=/apps/dmr/slurm/var/slurmctld.pid
+SlurmdPidFile=/apps/dmr/slurm/var/slurmd.%n.pid
+SlurmctldLogFile=/apps/dmr/slurm/var/slurmctld.log
+SlurmdLogFile=/apps/dmr/slurm/var/slurmd.%n.log
+AccountingStorageLoc=/apps/dmr/slurm/var/accounting
+JobCompLoc=/apps/dmr/slurm/var/job_completions
 
 ReturnToService=1
 SlurmctldPort=7002

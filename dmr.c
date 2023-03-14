@@ -230,9 +230,9 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
     MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
     char processor_name[MPI_MAX_PROCESSOR_NAME];
     MPI_Get_processor_name(processor_name, &name_len);
-    std::vector<int> hostInstances;
-    std::vector<std::string> tokensParams;
-    std::vector<std::string> tokensHost;
+    //std::vector<int> hostInstances;
+    //std::vector<std::string> tokensParams;
+    //std::vector<std::string> tokensHost;
     int action = 0, counter = 0;
 
     if (world_rank == 0)
@@ -428,6 +428,7 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
 
         MPI_Bcast(finalNodelist, STR_SIZE + 1, MPI_CHAR, 0, MPI_COMM_WORLD);
 
+	/*
         hostlist_t hl = slurm_hostlist_create(finalNodelist);
         SLURMbuildHostLists(hl, tokensParams, tokensHost, hostInstances);
         slurm_hostlist_destroy(hl);
@@ -444,7 +445,7 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
             host = tokensHost.at(i);
             MPI_Info_set(host_info[i], "host", host.c_str());
         }
-
+	*/
         /*char value[MPI_MAX_INFO_VAL+1];
         int vallen = MPI_MAX_INFO_VAL;
         int  flag;
@@ -454,9 +455,14 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
         }*/
 
         // printf("(sergio): %s(%s,%d) nc %d %s\n", __FILE__, __func__, __LINE__, nc, finalNodelist);
-        MPI_Comm_spawn_multiple(*nc, &commands.front(), &argvs.front(), &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
-        // MPI_Comm_spawn(argv[0], &argv[1], nc, MPI_INFO_NULL, 0, MPI_COMM_WORLD, DMR_INTERCOMM, errcodes);
+        //MPI_Comm_spawn_multiple(*nc, &commands.front(), &argvs.front(), &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
         //  printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
+
+        MPI_Info info;
+        MPI_Info_create(&info);
+        MPI_Info_set(info, "host", finalNodelist);
+        MPI_Comm_spawn(argv[0], &argv[1], *nc, info, 0, MPI_COMM_WORLD, intercomm, MPI_ERRCODES_IGNORE);
+
     }
     return action;
 }
