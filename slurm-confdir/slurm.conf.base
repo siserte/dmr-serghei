@@ -1,6 +1,8 @@
 ClusterName=marenostrum
-SlurmUser=bsc21334
-SlurmdUser=bsc21334
+SlurmUser=bsc21943
+#SlurmUser=bsc21334
+SlurmdUser=bsc21943
+#SlurmdUser=bsc21334
 MailProg=/dev/null
 AuthType=auth/none
 CryptoType=crypto/openssl

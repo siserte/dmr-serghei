@@ -9,7 +9,7 @@
 #include <netdb.h>
 #include <strings.h>
 #include <string.h>
-#include <pthread.h>
+#include <pthread.h> 
 
 #define STR_SIZE 2048    /**< @brief Standard size for strings. **/
 #define PORT 8262        /**< @brief Communication port for sockets when shrinking. */
@@ -58,25 +58,6 @@ typedef struct select_jobinfo
 #define DMR_FINALIZE() \
     {                  \
     }
-
-int get_action(int *action, int *nc, int it)
-{
-    if (it % 3 == 1)
-    {
-        if ((*nc) == 128)
-        { // shrink
-            *action = 2;
-            //*nc = *nc/2;
-            *nc = 1;
-        }
-        else
-        { // expand
-            *action = 1;
-            *nc = *nc * 2;
-        }
-    }
-    return 0;
-}
 
 // Return a comma-separated string of the first "counter" hosts.
 void readableHostlistTruncated(char *nameExp, char *readableNames, int counter)

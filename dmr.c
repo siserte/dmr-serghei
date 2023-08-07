@@ -81,6 +81,7 @@ void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJo
 
     MPI_Barrier(MPI_COMM_WORLD);
 
+    //printf("(sergio)[%d]: %s(%s,%d) - proc: %s world: %d - current: %d - %s\n", getpid(), __FILE__, __func__, __LINE__, processor_name, world_rank, currNodes, managementHost);
     if (action > 0)
     {
         switch (action)
@@ -156,7 +157,7 @@ void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJo
             }
         }
         }
-        // printf("### [%d]-> %s(%s,%d) || Exiting... rank %d/%d from %s\n", getpid(), __func__, __FILE__, __LINE__, world_rank, world_size, processor_name);
+        //printf("### [%d]-> %s(%s,%d) || Exiting... rank %d/%d from %s\n", getpid(), __func__, __FILE__, __LINE__, world_rank, world_size, processor_name);
         exit(0);
     }
 }
@@ -461,7 +462,9 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
         MPI_Info info;
         MPI_Info_create(&info);
         MPI_Info_set(info, "host", finalNodelist);
+        //if (world_rank == 0) printf("(sergio): %s(%s,%d): nc %d,  argv[0] %s, argv[1] %s (%p) - %s\n", __FILE__, __func__, __LINE__, *nc, argv[0], argv[1], &argv[1], finalNodelist);
         MPI_Comm_spawn(argv[0], &argv[1], *nc, info, 0, MPI_COMM_WORLD, intercomm, MPI_ERRCODES_IGNORE);
+        //if (world_rank == 0) printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
 
     }
     return action;
