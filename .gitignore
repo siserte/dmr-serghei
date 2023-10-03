@@ -1,4 +1,0 @@
-slurm-confdir/slurm.conf
-*.code-workspace
-*.out
-*.err
