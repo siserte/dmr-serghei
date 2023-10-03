@@ -4,7 +4,7 @@
 #SBATCH --output=slurm-dmr_%j.out
 ##SBATCH --error=slurm-dmr_%j.err
 
-export PATH=$INSTALL_PATH/slurm/bin:$PATH
+export PATH=$SLURM_ROOT/bin:$PATH
 NODELIST="$(scontrol show hostname $SLURM_JOB_NODELIST | paste -d, -s)"
 mpiexec -n $SLURM_JOB_NUM_NODES -hosts $NODELIST ./sleepOf
 

@@ -2,8 +2,6 @@ ClusterName=marenostrum
 MailProg=/dev/null
 AuthType=auth/none
 CryptoType=crypto/openssl
-JobCredentialPrivateKey = /apps/dmr/slurm/confdir/slurm.key
-JobCredentialPublicCertificate = /apps/dmr/slurm/confdir/slurm.cert
 SlurmctldDebug=0
 SlurmdDebug=0
 
@@ -16,15 +14,6 @@ JobCompType=jobcomp/filetxt
 
 MessageTimeout=30
 FastSchedule=1
-
-StateSaveLocation=/apps/dmr/slurm/var
-SlurmdSpoolDir=/apps/dmr/slurm/var/slurmd.%n
-SlurmctldPidFile=/apps/dmr/slurm/var/slurmctld.pid
-SlurmdPidFile=/apps/dmr/slurm/var/slurmd.%n.pid
-SlurmctldLogFile=/apps/dmr/slurm/var/slurmctld.log
-SlurmdLogFile=/apps/dmr/slurm/var/slurmd.%n.log
-AccountingStorageLoc=/apps/dmr/slurm/var/accounting
-JobCompLoc=/apps/dmr/slurm/var/job_completions
 
 ReturnToService=1
 SlurmctldPort=7002

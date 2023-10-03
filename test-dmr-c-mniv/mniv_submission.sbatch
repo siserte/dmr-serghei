@@ -22,8 +22,18 @@ coma=","
 rm -rf $SLURM_CONF_DIR
 cp -r $DMR_PATH/slurm-spawn/confdir $SLURM_CONF_DIR
 mv $SLURM_CONF_DIR/slurm.conf.base $SLURM_CONF_FILE
-echo "SlurmUser=$USER" >> $SLURM_CONF_FILE
-echo "SlurmdUser=$USER" >> $SLURM_CONF_FILE
+echo "SlurmUser = $USER" >> $SLURM_CONF_FILE
+echo "SlurmdUser = $USER" >> $SLURM_CONF_FILE
+echo "JobCredentialPrivateKey = $SLURM_CONF_DIR/slurm.key" >> $SLURM_CONF_FILE
+echo "JobCredentialPublicCertificate = $SLURM_CONF_DIR/slurm.cert" >> $SLURM_CONF_FILE
+echo "StateSaveLocation = $SLURM_ROOT/var" >> $SLURM_CONF_FILE
+echo "SlurmdSpoolDir = $SLURM_ROOT/var/slurmd.%n " >> $SLURM_CONF_FILE
+echo "SlurmctldPidFile = $SLURM_ROOT/var/slurmctld.pid " >> $SLURM_CONF_FILE
+echo "SlurmdPidFile = $SLURM_ROOT/var/slurmd.%n.pid " >> $SLURM_CONF_FILE
+echo "SlurmctldLogFile = $SLURM_ROOT/var/slurmctld.log" >> $SLURM_CONF_FILE
+echo "SlurmdLogFile = $SLURM_ROOT/var/slurmd.%n.log" >> $SLURM_CONF_FILE
+echo "AccountingStorageLoc = $SLURM_ROOT/var/accounting" >> $SLURM_CONF_FILE
+echo "JobCompLoc = $SLURM_ROOT/var/job_completions" >> $SLURM_CONF_FILE
 rm -rf $SLURM_ROOT/var
 mkdir -p $SLURM_ROOT/var
 #rm -rf $SLURM_ROOT/var/slurm*
@@ -104,4 +114,3 @@ done
 echo "Finishing...";
 $SLURM_BIN/sacct
 rm mywrapper.sh
-rm -rf /apps/dmr/slurm/var/*
