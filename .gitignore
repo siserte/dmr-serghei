@@ -1,0 +1,6 @@
+slurm-confdir
+slurm-install
+CMakeCache.txt
+CMakeFiles
+*.so
+*.cmake
