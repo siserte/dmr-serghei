@@ -81,7 +81,6 @@ void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJo
 
     MPI_Barrier(MPI_COMM_WORLD);
 
-    //printf("(sergio)[%d]: %s(%s,%d) - proc: %s world: %d - current: %d - %s\n", getpid(), __FILE__, __func__, __LINE__, processor_name, world_rank, currNodes, managementHost);
     if (action > 0)
     {
         switch (action)
@@ -157,7 +156,7 @@ void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJo
             }
         }
         }
-        //printf("### [%d]-> %s(%s,%d) || Exiting... rank %d/%d from %s\n", getpid(), __func__, __FILE__, __LINE__, world_rank, world_size, processor_name);
+        // printf("### [%d]-> %s(%s,%d) || Exiting... rank %d/%d from %s\n", getpid(), __func__, __FILE__, __LINE__, world_rank, world_size, processor_name);
         exit(0);
     }
 }
@@ -231,9 +230,9 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
     MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
     char processor_name[MPI_MAX_PROCESSOR_NAME];
     MPI_Get_processor_name(processor_name, &name_len);
-    //std::vector<int> hostInstances;
-    //std::vector<std::string> tokensParams;
-    //std::vector<std::string> tokensHost;
+    std::vector<int> hostInstances;
+    std::vector<std::string> tokensParams;
+    std::vector<std::string> tokensHost;
     int action = 0, counter = 0;
 
     if (world_rank == 0)
@@ -261,6 +260,7 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
         jobinfo->preference = (uint32_t)pref;
         jobinfo->step = (uint32_t)step;
         jobinfo->currentNodes = (uint32_t)world_size;
+
         slurm_get_select_jobinfo(MasterInfo->job_array->select_jobinfo, SELECT_JOBDATA_ACTION, NULL);
 
         action = jobinfo->action;
@@ -429,7 +429,6 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
 
         MPI_Bcast(finalNodelist, STR_SIZE + 1, MPI_CHAR, 0, MPI_COMM_WORLD);
 
-	/*
         hostlist_t hl = slurm_hostlist_create(finalNodelist);
         SLURMbuildHostLists(hl, tokensParams, tokensHost, hostInstances);
         slurm_hostlist_destroy(hl);
@@ -446,7 +445,7 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
             host = tokensHost.at(i);
             MPI_Info_set(host_info[i], "host", host.c_str());
         }
-	*/
+
         /*char value[MPI_MAX_INFO_VAL+1];
         int vallen = MPI_MAX_INFO_VAL;
         int  flag;
@@ -456,16 +455,21 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
         }*/
 
         // printf("(sergio): %s(%s,%d) nc %d %s\n", __FILE__, __func__, __LINE__, nc, finalNodelist);
-        //MPI_Comm_spawn_multiple(*nc, &commands.front(), &argvs.front(), &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
+        // printf("(sergio): %s(%s,%d) %s %s %s %s\n", __FILE__, __func__, __LINE__, getenv("SLURM_NODELIST"), getenv("SLURM_JOB_NODELIST"), getenv("SLURM_NNODES"), getenv("SLURM_JOB_NUM_NODES"));
+        MPI_Comm_spawn_multiple(*nc, &commands.front(), &argvs.front(), &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
+        // MPI_Comm_spawn(argv[0], &argv[1], nc, MPI_INFO_NULL, 0, MPI_COMM_WORLD, DMR_INTERCOMM, errcodes);
         //  printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
-
-        MPI_Info info;
-        MPI_Info_create(&info);
-        MPI_Info_set(info, "host", finalNodelist);
-        //if (world_rank == 0) printf("(sergio): %s(%s,%d): nc %d,  argv[0] %s, argv[1] %s (%p) - %s\n", __FILE__, __func__, __LINE__, *nc, argv[0], argv[1], &argv[1], finalNodelist);
-        MPI_Comm_spawn(argv[0], &argv[1], *nc, info, 0, MPI_COMM_WORLD, intercomm, MPI_ERRCODES_IGNORE);
-        //if (world_rank == 0) printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
-
     }
+
     return action;
+}
+
+void DMR_Inhibit_iter(char *DMR_filename, int iters){
+    FILE *DMR_file = fopen(DMR_filename, "w");
+    fprintf(DMR_file, "%d", iters);
+    fclose(DMR_file);
+}
+
+void DMR_Set_parameters(int min, int max, int spot){
+
 }

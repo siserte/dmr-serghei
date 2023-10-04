@@ -3,13 +3,14 @@
 #include "mpi.h"
 #include <unistd.h>
 #include "slurm/slurm.h"
+#include <string>
+#include <vector>
 #include <sys/types.h>
 #include <signal.h>
-//#include <iostream>
+#include <iostream>
 #include <netdb.h>
 #include <strings.h>
 #include <string.h>
-#include <pthread.h> 
 
 #define STR_SIZE 2048    /**< @brief Standard size for strings. **/
 #define PORT 8262        /**< @brief Communication port for sockets when shrinking. */
@@ -31,32 +32,71 @@ typedef struct select_jobinfo
     uint32_t currentNodes;   /**< @brief IN Current number or processes. */
     uint32_t resultantNodes; /**< @brief OUT Resultant number of processes. */
     char hostlist[STR_SIZE]; /**< @brief IN List of hosts currently allocated. This is used to select the manager host for shrinking. */
+    int64_t talp_etime;
+    float talp_pe;
+    float talp_ce;
+    float talp_lb;
 } _dmr_slurm_jobinfo_t;
 
-#define DMR_INIT(DMR_initialize)                                                             \
+#define DMR_INIT(initialize, recv_ex, recv_sh)                                               \
     {                                                                                        \
         MPI_Comm_size(MPI_COMM_WORLD, &DMR_comm_size);                                       \
         MPI_Comm_rank(MPI_COMM_WORLD, &DMR_comm_rank);                                       \
         MPI_Comm_get_parent(&DMR_INTERCOMM);                                                 \
+        DMR_filename = getenv("SLURM_JOBID");                                                \
+        strcat(DMR_filename, ".dmr");                                                        \
         if (DMR_INTERCOMM != MPI_COMM_NULL)                                                  \
         {                                                                                    \
+            if (DMR_comm_rank == 0)                                                          \
+                MPI_Recv(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM, MPI_STATUS_IGNORE); \
+            MPI_Bcast(&DMR_it, 1, MPI_INT, 0, MPI_COMM_WORLD);                               \
+            MPI_Comm_remote_size(DMR_INTERCOMM, &DMR_parent_size);                           \
+            if (DMR_comm_size > DMR_parent_size)                                             \
+                recv_ex;                                                                     \
+            else                                                                             \
+                recv_sh;                                                                     \
             MPI_Comm_disconnect(&DMR_INTERCOMM);                                             \
         }                                                                                    \
         else                                                                                 \
         {                                                                                    \
             DMR_it = 0;                                                                      \
-            DMR_initialize;                                                                  \
+            initialize;                                                                      \
         }                                                                                    \
     }
 
-#define DMR_RECONFIGURATION()                                                                                                                                                   \
-    {                                                                                                                                                                           \
-        DMR_action = DMR_Reconfiguration(argv, DMR_min, DMR_max, DMR_step, DMR_pref, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId); \
-        DMR_Detach(DMR_action, DMR_nprocs, DMR_managementHost, DMR_dependentJobId, DMR_socketThread);                                                                           \
+#define DMR_RECONFIGURATION(send_ex, send_sh)                                                                                                                                       \
+    {                                                                                                                                                                               \
+        if (!_inhibit_iter(DMR_filename, DMR_it))                                                                                                                                   \
+        {                                                                                                                                                                           \
+            DMR_action = DMR_Reconfiguration(argv, DMR_min, DMR_max, DMR_step, DMR_pref, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId); \
+            if (DMR_action > 0)                                                                                                                                                     \
+            {                                                                                                                                                                       \
+                if (DMR_comm_rank == 0)                                                                                                                                             \
+                {                                                                                                                                                                   \
+                    MPI_Ssend(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM);                                                                                                      \
+                }                                                                                                                                                                   \
+                if (DMR_action == 1)                                                                                                                                                \
+                    send_ex;                                                                                                                                                        \
+                else if (DMR_action == 2)                                                                                                                                           \
+                    send_sh;                                                                                                                                                        \
+                DMR_Detach(DMR_action, DMR_nprocs, DMR_managementHost, DMR_dependentJobId, DMR_socketThread);                                                                       \
+            }                                                                                                                                                                       \
+            else                                                                                                                                                                    \
+            {                                                                                                                                                                       \
+            }                                                                                                                                                                       \
+        }                                                                                                                                                                           \
+        else                                                                                                                                                                        \
+        {                                                                                                                                                                           \
+            if (DMR_comm_rank == 0)                                                                                                                                                 \
+                printf("%s(%s,%d) Inhibited reconfiguration in iteration %d!\n", __FILE__, __func__, __LINE__, DMR_it);                                                             \
+        }                                                                                                                                                                           \
     }
 
-#define DMR_FINALIZE() \
-    {                  \
+#define DMR_FINALIZE(finalize)    \
+    {                             \
+        finalize;                 \
+        if (DMR_comm_rank == 0)   \
+            remove(DMR_filename); \
     }
 
 // Return a comma-separated string of the first "counter" hosts.
@@ -91,7 +131,6 @@ void readableHostlist(char *nameExp, char *readableNames)
     slurm_hostlist_destroy(hl);
 }
 
-/*
 void SLURMbuildHostLists(hostlist_t hl, std::vector<std::string> &tokensParams, std::vector<std::string> &tokensHost, std::vector<int> &hostInstances)
 {
     std::string params = "none";
@@ -106,11 +145,30 @@ void SLURMbuildHostLists(hostlist_t hl, std::vector<std::string> &tokensParams, 
         host = slurm_hostlist_shift(hl);
     }
 }
-*/
+
+int _inhibit_iter(char *DMR_filename, int DMR_it)
+{
+    if (access(DMR_filename, F_OK) == 0)
+    {
+        int iters;
+        FILE *DMR_file = fopen(DMR_filename, "r");
+        fscanf(DMR_file, "%d", &iters);
+        fclose(DMR_file);
+        if (DMR_it % iters)
+            return 1;
+        else
+            return 0;
+    }
+    else
+    {
+        return 0;
+    }
+}
 
 MPI_Comm DMR_INTERCOMM;
 int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it, DMR_action, DMR_nprocs, DMR_dependentJobId;
 char *DMR_managementHost;
+char *DMR_filename;
 pthread_t DMR_socketThread;
 int DMR_min = 1, DMR_max = 8, DMR_step = 2, DMR_pref = 0;
 int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int *nnodes, MPI_Comm *intercomm,
@@ -120,3 +178,5 @@ void DMR_Send_expand(double *data, int size, MPI_Comm DMR_INTERCOM);
 void DMR_Recv_expand(double **data, int size, MPI_Comm DMR_INTERCOM);
 void DMR_Send_shrink(double *data, int size, MPI_Comm DMR_INTERCOM);
 void DMR_Recv_shrink(double **data, int size, MPI_Comm DMR_INTERCOM);
+void DMR_Inhibit_iter(char *DMR_filename, int iters);
+void DMR_Set_parameters(int min, int max, int pref);

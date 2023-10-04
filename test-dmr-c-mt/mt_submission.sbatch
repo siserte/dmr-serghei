@@ -1,9 +1,11 @@
 #!/bin/bash
 #SBATCH --time=02:00:00
+##SBATCH --gres=gpu:1
+##SBATCH --constraint=k80
+##SBATCH --constraint=m2090
 #SBATCH --exclusive
-#SBATCH --qos=debug
-#SBATCH -N9
-#SBATCH -o dmr-exec.out
+#SBATCH -N 9
+#SBATCH -o dmr_exec.out
 
 export MPICH_PATH=/apps/dmr
 echo "MPICH-3.2 installed in $MPICH_PATH"
@@ -49,7 +51,7 @@ for node in $NODELIST; do
 		#echo "Controller $(hostname)"
 	else
 		echo $node >> hostfile.txt
-		echo "NodeName=$node CPUs=48 CoresPerSocket=24 ThreadsPerCore=1 State=Idle Port=7009" >> $SLURM_CONF_FILE
+		echo "NodeName=$node CPUs=12 CoresPerSocket=6 ThreadsPerCore=1 State=Idle Port=7009" >> $SLURM_CONF_FILE
 		nodes=$node$coma$nodes
 	fi
 done;
@@ -58,50 +60,28 @@ echo "PartitionName=dmrTest Nodes=$(echo $nodes | sed 's/.$//') Default=YES MaxT
 
 NNODES=$(($SLURM_NNODES-1))
 NODELIST="$(scontrol show hostname $SLURM_JOB_NODELIST | paste -d, -s)"
-mpiexec -n $SLURM_NNODES --hosts=$NODELIST hostname
 
+#mpiexec -n $NNODES --hosts=$NODELIST hostname
+#mpiexec -n $NNODES --hosts=$NODELIST $SLURM_SBIN/slurmd -C
 
-MYSLURM_ROOT=${SLURM_ROOT}
-MYSLURM_USER=${USER}
-MYSLURM_CONF_DIR=$SLURM_CONF_DIR
-
-# Get system info ====================================================
-MYSLURM_MASTER=$(hostname)                     # Master node
-MYSLURM_IP=$(hostname -i)                      # Master ip
-NODELIST=$(scontrol show hostname | paste -d" " -s)
-
-REMOTE_LIST=(${NODELIST/"${MYSLURM_MASTER}"})  # List of remote nodes (removing master)
-_SLURM_SLAVES=${REMOTE_LIST[*]}                # "node1 node2 node3"
-
-MYSLURM_SLAVES=${_SLURM_SLAVES// /,}           # "node1,node2,node3"
-MYSLURM_NSLAVES=${#REMOTE_LIST[@]}             # number of slaves
-
-if ((MYSLURM_NSLAVES == 0)); then
-	echo "Error: MYSLURM_NSLAVES is zero (are you in the login node?)" >&2
-	return 1
-fi
-
-echo "# Generating wrapper: mywrapper.sh"
-sed -e "s|@MYSLURM_MASTER@|${MYSLURM_MASTER}|g" \
-	-e "s|@MYSLURM_USER@|${MYSLURM_USER}|g" \
-	-e "s|@MYSLURM_ROOT@|${MYSLURM_ROOT}|g" \
-	-e "s|@MYSLURM_CONF_DIR@|${MYSLURM_CONF_DIR}|g" \
-	$DMR_PATH/mywrapper.sh.base > mywrapper.sh
-
-chmod a+x mywrapper.sh
-
-###Remove & for interactive use!!!
-srun -n 9 mywrapper.sh &
-###
-
-sleep 5
-
-export SLURM_CONF=$SLURM_CONF_FILE
+$SLURM_SBIN/slurmctld -cDv  &
+mpiexec -n $NNODES --hostfile hostfile.txt $SLURM_SBIN/slurmd -cDv &
 $SLURM_BIN/sinfo
 
-$SLURM_BIN/sbatch -JdmrJob1 -N1 launch.sh &
+#$SLURM_BIN/sbatch -Jscal$NNODES -N$NNODES ./jobOf.sh &
+#./execExperimentOf.sh data-N$NNODES-M11_9_6-J 10 0
 
-$SLURM_BIN/squeue
+#POWERNODE=$(tail -n1 hostfile.txt)
+#ssh $POWERNODE nvidia-smi -q -d POWER -f power-"$POWERNODE".txt -l -lms 1 &
+
+$SLURM_BIN/sbatch -JsergioJob1 -N1 launch.sh &
+#sleep 10
+#$SLURM_BIN/sbatch -JsergioJob2 -N2 ./lanza.sh &
+#$SLURM_BIN/sbatch -JsergioJob3 -N4 ./lanza.sh &
+#$SLURM_BIN/sbatch -JsergioJob4 -N1 ./lanza.sh &
+
+#sleep 30
+#$SLURM_BIN/squeue
 $SLURM_BIN/sinfo
 
 aux=$( $SLURM_BIN/squeue | wc -l );
@@ -110,7 +90,5 @@ while [ $aux -gt 1 ]; do
 	echo "$aux jobs remaining...";
 	sleep 10;
 done
-
+sleep 10
 echo "Finishing...";
-$SLURM_BIN/sacct
-rm mywrapper.sh
