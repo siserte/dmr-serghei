@@ -1,10 +1,10 @@
 #!/bin/bash
-#SBATCH --time=02:00:00
+#SBATCH --time=00:10:00
 ##SBATCH --gres=gpu:1
 ##SBATCH --constraint=k80
 ##SBATCH --constraint=m2090
 #SBATCH --exclusive
-#SBATCH -N 9
+#SBATCH -N 5
 #SBATCH -o dmr_exec.out
 
 export MPICH_PATH=/apps/dmr

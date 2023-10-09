@@ -4088,8 +4088,10 @@ struct select_jobinfo {
 //srand(0);
 
 int get_reconf_size(){
-	int NSIZESSIZE = 4;
-	int RECONFARRAY[] = {1, 2, 4, 8};
+	//int NSIZESSIZE = 4;
+	//int RECONFARRAY[] = {1, 2, 4, 8};
+	int NSIZESSIZE = 3;
+	int RECONFARRAY[] = {1, 2, 4};
 	srand(time(NULL));
 	int index = rand() % NSIZESSIZE;
 	int size = RECONFARRAY[index];

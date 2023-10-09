@@ -137,7 +137,7 @@ int main(int argc, char **argv)
 
     //free(vector);
 	
-	//printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
+    if (world_rank == 0) printf("(sergio): %s(%s,%d) - Execution succesful!\n", __FILE__, __func__, __LINE__);
     MPI_Finalize();
     return 0;
 }
