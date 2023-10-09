@@ -5,3 +5,8 @@ CMakeFiles
 *.so
 *.cmake
 *.in
+*.out
+*.txt
+*.o
+sleepOf
+sh5util
