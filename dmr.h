@@ -115,7 +115,6 @@ void readableHostlist(char *nameExp, char *readableNames)
     host = slurm_hostlist_shift(hl);
     while (host != NULL)
     {
-
         sprintf(readableNames, "%s,%s", readableNames, host);
         host = slurm_hostlist_shift(hl);
     }
@@ -125,9 +124,7 @@ void readableHostlist(char *nameExp, char *readableNames)
 void SLURMbuildHostLists(hostlist_t hl, std::vector<std::string> &tokensParams, std::vector<std::string> &tokensHost, std::vector<int> &hostInstances)
 {
     std::string params = "none";
-
     char *host = slurm_hostlist_shift(hl);
-
     while (host != NULL)
     {
         hostInstances.push_back(1);
@@ -152,16 +149,13 @@ int _inhibit_iter(int DMR_comm_rank, int DMR_it, int DMR_inh_it)
             // printf("\t%s(%s,%d) Inhibited reconfiguration in iteration %d!\n", __FILE__, __func__, __LINE__, DMR_it);
         }
     }
-
     return inhibit;
 }
 
 MPI_Comm DMR_INTERCOMM;
-int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it, DMR_action, DMR_nprocs, DMR_dependentJobId, DMR_inh_it = 0;
+int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it, DMR_action, DMR_nprocs, DMR_dependentJobId, DMR_inh_it = 0, DMR_min, DMR_max, DMR_step, DMR_pref;
 char *DMR_managementHost;
-char *DMR_filename;
 pthread_t DMR_socketThread;
-int DMR_min, DMR_max, DMR_step, DMR_pref;
 int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int *nnodes, MPI_Comm *intercomm,
                         pthread_t *socketThread, char **managementHost, int *dependentJobId);
 void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJobId, pthread_t socketThread);
