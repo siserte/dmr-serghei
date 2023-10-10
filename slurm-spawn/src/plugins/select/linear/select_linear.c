@@ -4087,14 +4087,18 @@ struct select_jobinfo {
 #include <time.h>
 //srand(0);
 
-int get_reconf_size(){
-	//int NSIZESSIZE = 4;
-	//int RECONFARRAY[] = {1, 2, 4, 8};
-	int NSIZESSIZE = 3;
-	int RECONFARRAY[] = {1, 2, 4};
+int get_reconf_size(int min, int max, int pref, int step){
+	int nsteps = 0;
+	int steps[64];
+	//int NSIZESSIZE = 3;
+	//int RECONFARRAY[] = {1, 2, 4};
+	for (int i=min; i<=max; i*=step){
+		steps[nsteps] = i;
+		nsteps++;
+	}
 	srand(time(NULL));
-	int index = rand() % NSIZESSIZE;
-	int size = RECONFARRAY[index];
+	int index = rand() % nsteps;
+	int size = steps[index];
 	return size;
 }
 
@@ -4109,7 +4113,7 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
         return SLURM_SUCCESS;
     } else if (data_type == SELECT_JOBDATA_ACTION) {
 		jobinfo->action = 0;
-		jobinfo->resultantNodes = get_reconf_size();
+		jobinfo->resultantNodes = get_reconf_size(jobinfo->min, jobinfo->max, jobinfo->preference, jobinfo->step);
 		if (jobinfo->resultantNodes > jobinfo->currentNodes) { //expand
 			jobinfo->action = 1;
 		} else if (jobinfo->resultantNodes < jobinfo->currentNodes) { //shrink

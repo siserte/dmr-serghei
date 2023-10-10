@@ -4,14 +4,12 @@
 #include <unistd.h>
 #include <math.h>
 #include <string.h>
-
 #include "dmr.h"
-//#include "spawnlib.h"
 
 #define DURATION 16
 #define STEPS 10
-//#define SIZE 1024
-//#define SIZE 131072
+// #define SIZE 1024
+// #define SIZE 131072
 #define SIZE 268435456 // 2^28
 // #define SIZE 4294967296 //2^32 ->  MPI_Send(174)................: MPI_Send(buf=0x2af34c9e3860, count=1, dtype=USER<struct>, dest=12, tag=1200, comm=0x84000000) failed
 
@@ -89,7 +87,7 @@ void recv_expand(double **data, int size)
 
 void initialize_data(double **vector, int world_size, int world_rank)
 {
-	int size = SIZE / world_size;
+    int size = SIZE / world_size;
     (*vector) = (double *)malloc(size * sizeof(double));
     for (int i = 0; i < size; i++)
     {
@@ -100,11 +98,16 @@ void initialize_data(double **vector, int world_size, int world_rank)
 void compute(int i, int world_size, int world_rank)
 {
     int durStep = DURATION / world_size;
-	int bytesStep = SIZE / world_size;
+    int bytesStep = SIZE / world_size;
     if (world_rank == 0)
         printf("[%d/%d] COMPUTE: %s(%s,%d) - Step %d doing a sleep of %d seconds (bytes per rank %d)\n", world_rank, world_size, __FILE__, __func__, __LINE__, i, durStep, bytesStep);
-    //sleep(durStep);
-	sleep(1);
+    // sleep(durStep);
+    sleep(1);
+}
+
+void finalize(double *vector)
+{
+    free(vector);
 }
 
 // USAGE ./sleepOf
@@ -119,25 +122,22 @@ int main(int argc, char **argv)
     int len;
     char name[MPI_MAX_PROCESSOR_NAME];
     MPI_Get_processor_name(name, &len);
-    printf("(sergio): %s(%s,%d)  %d/%d in %s\n", __FILE__, __func__, __LINE__, world_rank, world_size, name);
+    // printf("(sergio): %s(%s,%d)  %d/%d in %s\n", __FILE__, __func__, __LINE__, world_rank, world_size, name);
     fflush(stdout);
 
     double *vector;
 
-	//int STEPS = world_size * 10;
+    // int STEPS = world_size * 10;
     DMR_INIT(initialize_data(&vector, world_size, world_rank), recv_expand(&vector, SIZE), recv_shrink(&vector, SIZE));
-
-    while (DMR_it < STEPS) {
+    DMR_Inhibit_iter(2);
+    DMR_Set_parameters(1, 4, 0, 2);
+    while (DMR_it < STEPS)
+    {
         compute(DMR_it, world_size, world_rank);
-        DMR_it++;
         DMR_RECONFIGURATION(send_expand(vector, SIZE), send_shrink(vector, SIZE));
+        DMR_it++;
     }
-	
-    DMR_FINALIZE();
-
-    //free(vector);
-	
-    if (world_rank == 0) printf("(sergio): %s(%s,%d) - Execution succesful!\n", __FILE__, __func__, __LINE__);
+    DMR_FINALIZE(finalize(vector));
     MPI_Finalize();
     return 0;
 }

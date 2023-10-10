@@ -43,8 +43,6 @@ typedef struct select_jobinfo
         MPI_Comm_size(MPI_COMM_WORLD, &DMR_comm_size);                                       \
         MPI_Comm_rank(MPI_COMM_WORLD, &DMR_comm_rank);                                       \
         MPI_Comm_get_parent(&DMR_INTERCOMM);                                                 \
-        DMR_filename = getenv("SLURM_JOBID");                                                \
-        strcat(DMR_filename, ".dmr");                                                        \
         if (DMR_INTERCOMM != MPI_COMM_NULL)                                                  \
         {                                                                                    \
             if (DMR_comm_rank == 0)                                                          \
@@ -55,6 +53,7 @@ typedef struct select_jobinfo
                 recv_ex;                                                                     \
             else                                                                             \
                 recv_sh;                                                                     \
+            DMR_it++;                                                                        \
             MPI_Comm_disconnect(&DMR_INTERCOMM);                                             \
         }                                                                                    \
         else                                                                                 \
@@ -66,7 +65,7 @@ typedef struct select_jobinfo
 
 #define DMR_RECONFIGURATION(send_ex, send_sh)                                                                                                                                       \
     {                                                                                                                                                                               \
-        if (!_inhibit_iter(DMR_filename, DMR_it))                                                                                                                                   \
+        if (!_inhibit_iter(DMR_comm_rank, DMR_it, DMR_inh_it))                                                                                                                      \
         {                                                                                                                                                                           \
             DMR_action = DMR_Reconfiguration(argv, DMR_min, DMR_max, DMR_step, DMR_pref, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId); \
             if (DMR_action > 0)                                                                                                                                                     \
@@ -81,22 +80,14 @@ typedef struct select_jobinfo
                     send_sh;                                                                                                                                                        \
                 DMR_Detach(DMR_action, DMR_nprocs, DMR_managementHost, DMR_dependentJobId, DMR_socketThread);                                                                       \
             }                                                                                                                                                                       \
-            else                                                                                                                                                                    \
-            {                                                                                                                                                                       \
-            }                                                                                                                                                                       \
-        }                                                                                                                                                                           \
-        else                                                                                                                                                                        \
-        {                                                                                                                                                                           \
-            if (DMR_comm_rank == 0)                                                                                                                                                 \
-                printf("%s(%s,%d) Inhibited reconfiguration in iteration %d!\n", __FILE__, __func__, __LINE__, DMR_it);                                                             \
         }                                                                                                                                                                           \
     }
 
-#define DMR_FINALIZE(finalize)    \
-    {                             \
-        finalize;                 \
-        if (DMR_comm_rank == 0)   \
-            remove(DMR_filename); \
+#define DMR_FINALIZE(finalize)                                                                     \
+    {                                                                                              \
+        finalize;                                                                                  \
+        if (DMR_comm_rank == 0)                                                                    \
+            printf("DMR *log*: %s(%s,%d) - Execution succesful!\n", __FILE__, __func__, __LINE__); \
     }
 
 // Return a comma-separated string of the first "counter" hosts.
@@ -146,31 +137,31 @@ void SLURMbuildHostLists(hostlist_t hl, std::vector<std::string> &tokensParams, 
     }
 }
 
-int _inhibit_iter(char *DMR_filename, int DMR_it)
+int _inhibit_iter(int DMR_comm_rank, int DMR_it, int DMR_inh_it)
 {
-    if (access(DMR_filename, F_OK) == 0)
+    int inhibit = 0;
+    if (DMR_inh_it == 0)
+        inhibit = 0;
+    else if (DMR_it % DMR_inh_it)
+        inhibit = 1;
+
+    if (inhibit)
     {
-        int iters;
-        FILE *DMR_file = fopen(DMR_filename, "r");
-        fscanf(DMR_file, "%d", &iters);
-        fclose(DMR_file);
-        if (DMR_it % iters)
-            return 1;
-        else
-            return 0;
+        if (DMR_comm_rank == 0)
+        {
+            // printf("\t%s(%s,%d) Inhibited reconfiguration in iteration %d!\n", __FILE__, __func__, __LINE__, DMR_it);
+        }
     }
-    else
-    {
-        return 0;
-    }
+
+    return inhibit;
 }
 
 MPI_Comm DMR_INTERCOMM;
-int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it, DMR_action, DMR_nprocs, DMR_dependentJobId;
+int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it, DMR_action, DMR_nprocs, DMR_dependentJobId, DMR_inh_it = 0;
 char *DMR_managementHost;
 char *DMR_filename;
 pthread_t DMR_socketThread;
-int DMR_min = 1, DMR_max = 8, DMR_step = 2, DMR_pref = 0;
+int DMR_min, DMR_max, DMR_step, DMR_pref;
 int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int *nnodes, MPI_Comm *intercomm,
                         pthread_t *socketThread, char **managementHost, int *dependentJobId);
 void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJobId, pthread_t socketThread);
@@ -178,5 +169,5 @@ void DMR_Send_expand(double *data, int size, MPI_Comm DMR_INTERCOM);
 void DMR_Recv_expand(double **data, int size, MPI_Comm DMR_INTERCOM);
 void DMR_Send_shrink(double *data, int size, MPI_Comm DMR_INTERCOM);
 void DMR_Recv_shrink(double **data, int size, MPI_Comm DMR_INTERCOM);
-void DMR_Inhibit_iter(char *DMR_filename, int iters);
-void DMR_Set_parameters(int min, int max, int pref);
+void DMR_Inhibit_iter(int iters);
+void DMR_Set_parameters(int min, int max, int pref, int step);

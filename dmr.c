@@ -266,7 +266,7 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
         action = jobinfo->action;
         *nc = jobinfo->resultantNodes;
 
-        printf("[%d]-> %s(%s,%d) || Action: %d to result in %d nodes - Current nodes %d, while in slurm %d\n", getpid(), __func__, __FILE__, __LINE__, jobinfo->action, jobinfo->resultantNodes, world_size, MasterInfo->job_array->num_nodes);
+        printf("DMR *log*: Iteration %d (%s(%s,%d)) || Action: %d to result in %d nodes - Current nodes %d, while in slurm %d\n", DMR_it, __func__, __FILE__, __LINE__, jobinfo->action, jobinfo->resultantNodes, world_size, MasterInfo->job_array->num_nodes);
 
         if (action == 2)
         {
@@ -464,12 +464,15 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
     return action;
 }
 
-void DMR_Inhibit_iter(char *DMR_filename, int iters){
-    FILE *DMR_file = fopen(DMR_filename, "w");
-    fprintf(DMR_file, "%d", iters);
-    fclose(DMR_file);
+void DMR_Inhibit_iter(int iters)
+{
+    DMR_inh_it = iters;
 }
 
-void DMR_Set_parameters(int min, int max, int spot){
-
+void DMR_Set_parameters(int min, int max, int pref, int step)
+{
+    DMR_min = min;
+    DMR_max = max;
+    DMR_pref = pref;
+    DMR_step = step;
 }
