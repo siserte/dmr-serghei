@@ -67,7 +67,7 @@ typedef struct select_jobinfo
     {                                                                                                                                                                               \
         if (!_inhibit_iter(DMR_comm_rank, DMR_it, DMR_inh_it))                                                                                                                      \
         {                                                                                                                                                                           \
-            DMR_action = DMR_Reconfiguration(argv, DMR_min, DMR_max, DMR_step, DMR_pref, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId); \
+            DMR_action = DMR_Reconfiguration(argc, argv, DMR_min, DMR_max, DMR_step, DMR_pref, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId); \
             if (DMR_action > 0)                                                                                                                                                     \
             {                                                                                                                                                                       \
                 if (DMR_comm_rank == 0)                                                                                                                                             \
@@ -156,7 +156,7 @@ MPI_Comm DMR_INTERCOMM;
 int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it, DMR_action, DMR_nprocs, DMR_dependentJobId, DMR_inh_it = 0, DMR_min, DMR_max, DMR_step, DMR_pref;
 char *DMR_managementHost;
 pthread_t DMR_socketThread;
-int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int *nnodes, MPI_Comm *intercomm,
+int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int pref, int *nnodes, MPI_Comm *intercomm,
                         pthread_t *socketThread, char **managementHost, int *dependentJobId);
 void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJobId, pthread_t socketThread);
 void DMR_Send_expand(double *data, int size, MPI_Comm DMR_INTERCOM);

@@ -6,6 +6,7 @@
 #SBATCH --exclusive
 #SBATCH -N 5
 #SBATCH -o dmr_exec.out
+#SBATCH --reservation=MNHack2023-day3
 
 export MPICH_PATH=/apps/dmr
 echo "MPICH-3.2 installed in $MPICH_PATH"

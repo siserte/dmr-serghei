@@ -222,7 +222,7 @@ void *listener(void *n_deallocs)
     return 0;
 }
 
-int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int *nc, MPI_Comm *intercomm,
+int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int pref, int *nc, MPI_Comm *intercomm,
                         pthread_t *socketThread, char **managementHost, int *dependentJobId)
 {
     int world_size, world_rank, name_len;
@@ -435,7 +435,10 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
 
         std::vector<char *> commands(*nc, argv[0]);
         std::vector<int> num_processes(*nc, 1);
-        std::vector<char **> argvs(*nc);
+        std::vector<std::string> arguments(argv + 1, argv + argc);
+        std::vector<char *> charPointerVector;
+
+        //printf("(sergio): %s(%s,%d) nc %d %s %s %s\n", __FILE__, __func__, __LINE__, *nc, argv[0], argv[1], argv[2]);
         MPI_Info *host_info = (MPI_Info *)malloc(sizeof(MPI_Info) * (*nc));
         std::string host;
 
@@ -446,21 +449,40 @@ int DMR_Reconfiguration(char *argv[], int min, int max, int step, int pref, int 
             MPI_Info_set(host_info[i], "host", host.c_str());
         }
 
-        /*char value[MPI_MAX_INFO_VAL+1];
-        int vallen = MPI_MAX_INFO_VAL;
-        int  flag;
-        for (int i = 0; i < nc; i++){
-            MPI_Info_get(host_info[i], "host", vallen, value, &flag);
-            std::cout << value << "\n";
-        }*/
+        char ***array_of_argv = (char ***)malloc(sizeof(char **) * ((*nc)));
+        for (int i = 0; i < (*nc); i++)
+        {
+            array_of_argv[i] = (char **)malloc((argc) * sizeof(char *));
+            for (int j = 0; j < (argc); j++)
+            {
+                array_of_argv[i][j] = (char *)malloc(20); // Allocate memory for a string
+                if (array_of_argv[i][j] == NULL)
+                {
+                    fprintf(stderr, "Memory allocation failed for array_of_argv[%d][%d]\n", i, j);
+                    return 1; // Return an error code
+                }
+                // Optionally, you can initialize the allocated strings
+                sprintf(array_of_argv[i][j], argv[j+1], i + 1, j + 1);
+            }
+            array_of_argv[i][argc-1] = NULL;
+        }
 
-        // printf("(sergio): %s(%s,%d) nc %d %s\n", __FILE__, __func__, __LINE__, nc, finalNodelist);
-        // printf("(sergio): %s(%s,%d) %s %s %s %s\n", __FILE__, __func__, __LINE__, getenv("SLURM_NODELIST"), getenv("SLURM_JOB_NODELIST"), getenv("SLURM_NNODES"), getenv("SLURM_JOB_NUM_NODES"));
-        MPI_Comm_spawn_multiple(*nc, &commands.front(), &argvs.front(), &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
-        // MPI_Comm_spawn(argv[0], &argv[1], nc, MPI_INFO_NULL, 0, MPI_COMM_WORLD, DMR_INTERCOMM, errcodes);
-        //  printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
+        // Use the allocated char*** and strings
+        /*
+        for (int i = 0; i < (*nc); i++)
+        {
+            for (int j = 0; j < (argc - 1); j++)
+            {
+                printf("String %d_%d: %s\n", i + 1, j + 1, array_of_argv[i][j]);
+            }
+        }
+        */
+        // printf("(sergio): %s(%s,%d) %d \n", __FILE__, __func__, __LINE__, num_processes[0]);
+        //  printf("(sergio): %s(%s,%d) %s %s %s %s\n", __FILE__, __func__, __LINE__, getenv("SLURM_NODELIST"), getenv("SLURM_JOB_NODELIST"), getenv("SLURM_NNODES"), getenv("SLURM_JOB_NUM_NODES"));
+        MPI_Comm_spawn_multiple(*nc, &commands.front(), array_of_argv, &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
+        // MPI_Comm_spawn(argv[0], &argv[1], (*nc), host_info[0], 0, MPI_COMM_WORLD, intercomm, errcodes);
+        //printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
     }
-
     return action;
 }
 
