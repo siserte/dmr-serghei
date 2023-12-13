@@ -130,7 +130,7 @@ int main(int argc, char **argv)
     // int STEPS = world_size * 10;
     DMR_INIT(initialize_data(&vector, world_size, world_rank), recv_expand(&vector, SIZE), recv_shrink(&vector, SIZE));
     DMR_Inhibit_iter(2);
-    DMR_Set_parameters(1, 4, 0, 2);
+    DMR_Set_parameters(1, 8, 0, 2);
     while (DMR_it < STEPS)
     {
         compute(DMR_it, world_size, world_rank);
