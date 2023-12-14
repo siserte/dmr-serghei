@@ -4083,7 +4083,7 @@ struct select_jobinfo {
 };
 
 /************************************************************************************/
-
+/*
 #include <time.h>
 //srand(0);
 
@@ -4125,7 +4125,7 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
     return SLURM_SUCCESS;
 }
 
-/*
+
 //expand step by step up to 8, and then shrink to 1
 extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
         enum select_jobdata_type data_type, void *data) {
@@ -4149,6 +4149,7 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
 	}
     return SLURM_SUCCESS;
 }
+*/
 
 extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
         enum select_jobdata_type data_type, void *data) {
@@ -4412,7 +4413,6 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
     }
     return SLURM_ERROR;
 }
-*/
 
 /*
  * copy a select job credential

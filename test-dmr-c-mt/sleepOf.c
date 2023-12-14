@@ -6,10 +6,10 @@
 #include <string.h>
 #include "dmr.h"
 
-#define DURATION 16
-#define STEPS 100
- #define SIZE 1024
-// #define SIZE 131072
+#define DURATION 8
+#define STEPS 10
+//#define SIZE 1024
+#define SIZE 131072
 //#define SIZE 268435456 // 2^28
 // #define SIZE 4294967296 //2^32 ->  MPI_Send(174)................: MPI_Send(buf=0x2af34c9e3860, count=1, dtype=USER<struct>, dest=12, tag=1200, comm=0x84000000) failed
 
@@ -102,7 +102,7 @@ void compute(int i, int world_size, int world_rank)
     if (world_rank == 0)
         printf("[%d/%d] COMPUTE: %s(%s,%d) - Step %d doing a sleep of %d seconds (bytes per rank %d)\n", world_rank, world_size, __FILE__, __func__, __LINE__, i, durStep, bytesStep);
     // sleep(durStep);
-    sleep(1);
+    sleep(durStep);
 }
 
 void finalize(double *vector)
@@ -115,6 +115,8 @@ int main(int argc, char **argv)
 {
     // printf("(sergio): %s(%s,%d)  USAGE mpirun -n <np> ./sleepOf\n", __FILE__, __func__, __LINE__);
     MPI_Init(&argc, &argv);
+    //int provided;
+    //MPI_Init_thread(0, 0, MPI_THREAD_MULTIPLE, &provided);
     int world_rank, world_size;
     MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
     MPI_Comm_size(MPI_COMM_WORLD, &world_size);
@@ -129,7 +131,7 @@ int main(int argc, char **argv)
 
     // int STEPS = world_size * 10;
     DMR_INIT(initialize_data(&vector, world_size, world_rank), recv_expand(&vector, SIZE), recv_shrink(&vector, SIZE));
-    DMR_Inhibit_iter(2);
+    //DMR_Inhibit_iter(2);
     DMR_Set_parameters(1, 8, 0, 2);
     while (DMR_it < STEPS)
     {

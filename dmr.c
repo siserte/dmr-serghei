@@ -441,13 +441,24 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
         //printf("(sergio): %s(%s,%d) nc %d %s %s %s\n", __FILE__, __func__, __LINE__, *nc, argv[0], argv[1], argv[2]);
         MPI_Info *host_info = (MPI_Info *)malloc(sizeof(MPI_Info) * (*nc));
         std::string host;
-
+        //Only for MPI_Comm_spawn
+        MPI_Info hosts_info;
+        std::string hosts;
         for (int i = 0; i < (*nc); i++)
         {
             MPI_Info_create(&host_info[i]);
             host = tokensHost.at(i);
             MPI_Info_set(host_info[i], "host", host.c_str());
+            //printf("(sergio): %s(%s,%d) nc %d %s \n", __FILE__, __func__, __LINE__, *nc, host.c_str());
+            //Only for MPI_Comm_spawn
+            hosts.append(host);
+            if (i < (*nc) - 1)
+                hosts.append(",");
         }
+        //Only for MPI_Comm_spawn
+        MPI_Info_create(&hosts_info);
+        MPI_Info_set(hosts_info, "host", hosts.c_str());
+        //printf("(sergio): %s(%s,%d) nc %d %s \n", __FILE__, __func__, __LINE__, *nc, hosts.c_str());
 
         char ***array_of_argv = (char ***)malloc(sizeof(char **) * ((*nc)));
         for (int i = 0; i < (*nc); i++)
@@ -480,7 +491,7 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
         // printf("(sergio): %s(%s,%d) %d \n", __FILE__, __func__, __LINE__, num_processes[0]);
         //  printf("(sergio): %s(%s,%d) %s %s %s %s\n", __FILE__, __func__, __LINE__, getenv("SLURM_NODELIST"), getenv("SLURM_JOB_NODELIST"), getenv("SLURM_NNODES"), getenv("SLURM_JOB_NUM_NODES"));
         MPI_Comm_spawn_multiple(*nc, &commands.front(), array_of_argv, &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
-        // MPI_Comm_spawn(argv[0], &argv[1], (*nc), host_info[0], 0, MPI_COMM_WORLD, intercomm, errcodes);
+        //MPI_Comm_spawn(argv[0], &argv[1], (*nc), hosts_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
         //printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
     }
     return action;
