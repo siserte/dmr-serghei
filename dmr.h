@@ -11,6 +11,8 @@
 #include <netdb.h>
 #include <strings.h>
 #include <string.h>
+#include "dlb_talp.h"
+#include "dlb.h"
 
 #define STR_SIZE 2048    /**< @brief Standard size for strings. **/
 #define PORT 8262        /**< @brief Communication port for sockets when shrinking. */
@@ -45,6 +47,7 @@ typedef struct select_jobinfo
         MPI_Comm_get_parent(&DMR_INTERCOMM);                                                 \
         if (DMR_INTERCOMM != MPI_COMM_NULL)                                                  \
         {                                                                                    \
+            DLB_MonitoringRegionStop((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());   \
             if (DMR_comm_rank == 0)                                                          \
                 MPI_Recv(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM, MPI_STATUS_IGNORE); \
             MPI_Bcast(&DMR_it, 1, MPI_INT, 0, MPI_COMM_WORLD);                               \
@@ -55,6 +58,7 @@ typedef struct select_jobinfo
                 recv_sh;                                                                     \
             DMR_it++;                                                                        \
             MPI_Comm_disconnect(&DMR_INTERCOMM);                                             \
+            DLB_MonitoringRegionStart((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());  \
         }                                                                                    \
         else                                                                                 \
         {                                                                                    \
@@ -63,24 +67,29 @@ typedef struct select_jobinfo
         }                                                                                    \
     }
 
-#define DMR_RECONFIGURATION(send_ex, send_sh)                                                                                                                                       \
-    {                                                                                                                                                                               \
-        if (!_inhibit_iter(DMR_comm_rank, DMR_it, DMR_inh_it))                                                                                                                      \
-        {                                                                                                                                                                           \
+#define DMR_RECONFIGURATION(send_ex, send_sh)                                                                                                                                             \
+    {                                                                                                                                                                                     \
+        if (!_inhibit_iter(DMR_comm_rank, DMR_it, DMR_inh_it))                                                                                                                            \
+        {                                                                                                                                                                                 \
+            DLB_MonitoringRegionStop((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());                                                                                                \
             DMR_action = DMR_Reconfiguration(argc, argv, DMR_min, DMR_max, DMR_step, DMR_pref, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId); \
-            if (DMR_action > 0)                                                                                                                                                     \
-            {                                                                                                                                                                       \
-                if (DMR_comm_rank == 0)                                                                                                                                             \
-                {                                                                                                                                                                   \
-                    MPI_Ssend(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM);                                                                                                      \
-                }                                                                                                                                                                   \
-                if (DMR_action == 1)                                                                                                                                                \
-                    send_ex;                                                                                                                                                        \
-                else if (DMR_action == 2)                                                                                                                                           \
-                    send_sh;                                                                                                                                                        \
-                DMR_Detach(DMR_action, DMR_nprocs, DMR_managementHost, DMR_dependentJobId, DMR_socketThread);                                                                       \
-            }                                                                                                                                                                       \
-        }                                                                                                                                                                           \
+            if (DMR_action > 0)                                                                                                                                                           \
+            {                                                                                                                                                                             \
+                if (DMR_comm_rank == 0)                                                                                                                                                   \
+                {                                                                                                                                                                         \
+                    MPI_Ssend(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM);                                                                                                            \
+                }                                                                                                                                                                         \
+                if (DMR_action == 1)                                                                                                                                                      \
+                    send_ex;                                                                                                                                                              \
+                else if (DMR_action == 2)                                                                                                                                                 \
+                    send_sh;                                                                                                                                                              \
+                DMR_Detach(DMR_action, DMR_nprocs, DMR_managementHost, DMR_dependentJobId, DMR_socketThread);                                                                             \
+            }                                                                                                                                                                             \
+            else                                                                                                                                                                          \
+            {                                                                                                                                                                             \
+                DLB_MonitoringRegionStart((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());                                                                                           \
+            }                                                                                                                                                                             \
+        }                                                                                                                                                                                 \
     }
 
 #define DMR_FINALIZE(finalize)                                                                     \
@@ -152,8 +161,40 @@ int _inhibit_iter(int DMR_comm_rank, int DMR_it, int DMR_inh_it)
     return inhibit;
 }
 
+void talp_print(dlb_pop_metrics_t *pop_metrics, int rank, int size)
+{
+    printf(
+        "[%d/%d]: %s(%s,%d) "
+        "name: %s\n"
+        "total_cpus: %d\n"
+        "total_nodes: %d\n"
+        "elapsed_time: %" PRId64 "\n"
+        "elapsed_useful: %" PRId64 "\n"
+        "app_sum_useful: %" PRId64 "\n"
+        "node_sum_useful: %" PRId64 "\n"
+        "parallel_efficiency: %f\n"
+        "communication_efficiency: %f\n"
+        "lb: %f\n"
+        "lb_in: %f\n"
+        "lb_out: %f\n"
+        "-------------------------------------------\n",
+        rank, size, __FILE__, __func__, __LINE__,
+        pop_metrics->name,
+        pop_metrics->total_cpus,
+        pop_metrics->total_nodes,
+        pop_metrics->elapsed_time,
+        pop_metrics->elapsed_useful,
+        pop_metrics->app_sum_useful,
+        pop_metrics->node_sum_useful,
+        pop_metrics->parallel_efficiency,
+        pop_metrics->communication_efficiency,
+        pop_metrics->lb,
+        pop_metrics->lb_in,
+        pop_metrics->lb_out);
+}
+
 MPI_Comm DMR_INTERCOMM;
-int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it, DMR_action, DMR_nprocs, DMR_dependentJobId, DMR_inh_it = 0, DMR_min, DMR_max, DMR_step, DMR_pref;
+int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it = 0, DMR_action, DMR_nprocs, DMR_dependentJobId, DMR_inh_it = 0, DMR_min, DMR_max, DMR_step, DMR_pref;
 char *DMR_managementHost;
 pthread_t DMR_socketThread;
 int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int pref, int *nnodes, MPI_Comm *intercomm,

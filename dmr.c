@@ -1,76 +1,5 @@
 #include "dmr.h"
 
-void DMR_Send_shrink(double *data, int size, MPI_Comm DMR_INTERCOMM)
-{
-    // printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
-    int my_rank, comm_size, intercomm_size, factor, dst;
-    MPI_Comm_rank(MPI_COMM_WORLD, &my_rank);
-    MPI_Comm_size(MPI_COMM_WORLD, &comm_size);
-    MPI_Comm_remote_size(DMR_INTERCOMM, &intercomm_size);
-    factor = comm_size / intercomm_size;
-    dst = my_rank / factor;
-    int localSize = size / comm_size;
-    MPI_Ssend(data, localSize, MPI_DOUBLE, dst, 0, DMR_INTERCOMM);
-    // printf("(sergio): %s(%s,%d): %d send to %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, dst, localSize);
-}
-
-void DMR_Recv_shrink(double **data, int size, MPI_Comm DMR_INTERCOMM)
-{
-    // printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
-    int my_rank, comm_size, parent_size, src, factor, iniPart, i;
-    MPI_Comm_rank(MPI_COMM_WORLD, &my_rank);
-    MPI_Comm_size(MPI_COMM_WORLD, &comm_size);
-    MPI_Comm_remote_size(DMR_INTERCOMM, &parent_size);
-    factor = parent_size / comm_size;
-    int localSize = size / comm_size;
-    int remoteSize = size / parent_size;
-    *data = (double *)malloc(localSize * sizeof(double));
-    for (i = 0; i < factor; i++)
-    {
-        src = my_rank * factor + i;
-        iniPart = remoteSize * i;
-        MPI_Recv((*data) + iniPart, remoteSize, MPI_DOUBLE, src, 0, DMR_INTERCOMM, MPI_STATUS_IGNORE);
-        // printf("(sergio): %s(%s,%d): %d recv from %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, src, remoteSize);
-    }
-}
-
-void DMR_Send_expand(double *data, int size, MPI_Comm DMR_INTERCOMM)
-{
-    // printf("(sergio): %s(%s,%d): %d\n", __FILE__, __func__, __LINE__, size);
-    int my_rank, comm_size, intercomm_size, factor, dst, iniPart;
-    MPI_Comm_rank(MPI_COMM_WORLD, &my_rank);
-    MPI_Comm_size(MPI_COMM_WORLD, &comm_size);
-    MPI_Comm_remote_size(DMR_INTERCOMM, &intercomm_size);
-    factor = intercomm_size / comm_size;
-    int localSize = size / comm_size;
-    int remoteSize = size / intercomm_size;
-    for (int i = 0; i < factor; i++)
-    {
-        dst = my_rank * factor + i;
-        iniPart = remoteSize * i;
-        // printf("(sergio): %s(%s,%d): %d send to %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, dst, remoteSize);
-        MPI_Ssend(data + iniPart, remoteSize, MPI_DOUBLE, dst, 0, DMR_INTERCOMM);
-        // printf("(sergio): %s(%s,%d): %d send to %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, dst, remoteSize);
-    }
-}
-
-void DMR_Recv_expand(double **data, int size, MPI_Comm DMR_INTERCOMM)
-{
-    // printf("(sergio): %s(%s,%d): %d\n", __FILE__, __func__, __LINE__, *size);
-    int my_rank, comm_size, parent_size, src, factor;
-    MPI_Comm_rank(MPI_COMM_WORLD, &my_rank);
-    MPI_Comm_size(MPI_COMM_WORLD, &comm_size);
-    MPI_Comm_remote_size(DMR_INTERCOMM, &parent_size);
-    factor = comm_size / parent_size;
-    int localSize = size / comm_size;
-    int remoteSize = size / parent_size;
-    (*data) = (double *)malloc(localSize * sizeof(double));
-    src = my_rank / factor;
-    // printf("(sergio): %s(%s,%d): %d recv from %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, src, localSize);
-    MPI_Recv((*data), localSize, MPI_DOUBLE, src, 0, DMR_INTERCOMM, MPI_STATUS_IGNORE);
-    // printf("(sergio): %s(%s,%d): %d recv from %d (%d)\n", __FILE__, __func__, __LINE__, my_rank, src, localSize);
-}
-
 void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJobId, pthread_t socketThread)
 {
     int world_size, world_rank, name_len;
@@ -235,6 +164,9 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
     std::vector<std::string> tokensHost;
     int action = 0, counter = 0;
 
+    dlb_pop_metrics_t pop_metrics = {};
+    int err = DLB_TALP_CollectPOPMetrics(DLB_MPI_REGION, &pop_metrics);
+
     if (world_rank == 0)
     {
         char *pID = getenv("SLURM_JOBID");
@@ -260,6 +192,20 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
         jobinfo->preference = (uint32_t)pref;
         jobinfo->step = (uint32_t)step;
         jobinfo->currentNodes = (uint32_t)world_size;
+
+        if (err == DLB_SUCCESS)
+        {
+            talp_print(&pop_metrics, world_rank, world_size);
+            // printf("(sergio): %s(%s,%d) TALP: elapsed time %" PRId64 ", parallel %f, communication %f, load balance %f\n", __FILE__, __func__, __LINE__, pop_metrics.elapsed_time, pop_metrics.parallel_efficiency, pop_metrics.communication_efficiency, pop_metrics.lb);
+            jobinfo->talp_etime = (int64_t)pop_metrics.elapsed_time;
+            jobinfo->talp_pe = (float)pop_metrics.parallel_efficiency;
+            jobinfo->talp_ce = (float)pop_metrics.communication_efficiency;
+            jobinfo->talp_lb = (float)pop_metrics.lb;
+        }
+        else
+        {
+            fprintf(stderr, "ERROR collecting POP metrics (errcode %d)\n", err);
+        }
 
         slurm_get_select_jobinfo(MasterInfo->job_array->select_jobinfo, SELECT_JOBDATA_ACTION, NULL);
 
@@ -438,10 +384,10 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
         std::vector<std::string> arguments(argv + 1, argv + argc);
         std::vector<char *> charPointerVector;
 
-        //printf("(sergio): %s(%s,%d) nc %d %s %s %s\n", __FILE__, __func__, __LINE__, *nc, argv[0], argv[1], argv[2]);
+        // printf("(sergio): %s(%s,%d) nc %d %s %s %s\n", __FILE__, __func__, __LINE__, *nc, argv[0], argv[1], argv[2]);
         MPI_Info *host_info = (MPI_Info *)malloc(sizeof(MPI_Info) * (*nc));
         std::string host;
-        //Only for MPI_Comm_spawn
+        // Only for MPI_Comm_spawn
         MPI_Info hosts_info;
         std::string hosts;
         for (int i = 0; i < (*nc); i++)
@@ -449,16 +395,16 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
             MPI_Info_create(&host_info[i]);
             host = tokensHost.at(i);
             MPI_Info_set(host_info[i], "host", host.c_str());
-            //printf("(sergio): %s(%s,%d) nc %d %s \n", __FILE__, __func__, __LINE__, *nc, host.c_str());
-            //Only for MPI_Comm_spawn
+            // printf("(sergio): %s(%s,%d) nc %d %s \n", __FILE__, __func__, __LINE__, *nc, host.c_str());
+            // Only for MPI_Comm_spawn
             hosts.append(host);
             if (i < (*nc) - 1)
                 hosts.append(",");
         }
-        //Only for MPI_Comm_spawn
+        // Only for MPI_Comm_spawn
         MPI_Info_create(&hosts_info);
         MPI_Info_set(hosts_info, "host", hosts.c_str());
-        //printf("(sergio): %s(%s,%d) nc %d %s \n", __FILE__, __func__, __LINE__, *nc, hosts.c_str());
+        // printf("(sergio): %s(%s,%d) nc %d %s \n", __FILE__, __func__, __LINE__, *nc, hosts.c_str());
 
         char ***array_of_argv = (char ***)malloc(sizeof(char **) * ((*nc)));
         for (int i = 0; i < (*nc); i++)
@@ -473,9 +419,9 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
                     return 1; // Return an error code
                 }
                 // Optionally, you can initialize the allocated strings
-                sprintf(array_of_argv[i][j], argv[j+1], i + 1, j + 1);
+                sprintf(array_of_argv[i][j], argv[j + 1], i + 1, j + 1);
             }
-            array_of_argv[i][argc-1] = NULL;
+            array_of_argv[i][argc - 1] = NULL;
         }
 
         // Use the allocated char*** and strings
@@ -491,8 +437,8 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
         // printf("(sergio): %s(%s,%d) %d \n", __FILE__, __func__, __LINE__, num_processes[0]);
         //  printf("(sergio): %s(%s,%d) %s %s %s %s\n", __FILE__, __func__, __LINE__, getenv("SLURM_NODELIST"), getenv("SLURM_JOB_NODELIST"), getenv("SLURM_NNODES"), getenv("SLURM_JOB_NUM_NODES"));
         MPI_Comm_spawn_multiple(*nc, &commands.front(), array_of_argv, &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
-        //MPI_Comm_spawn(argv[0], &argv[1], (*nc), hosts_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
-        //printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
+        // MPI_Comm_spawn(argv[0], &argv[1], (*nc), hosts_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
+        // printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
     }
     return action;
 }

@@ -4061,13 +4061,7 @@ extern int select_p_select_jobinfo_set(select_jobinfo_t *jobinfo,
 	return SLURM_SUCCESS;
 }
 
-/*
- * get data from a select job credential
- * IN jobinfo  - updated select job credential
- * IN data_type - type of data to enter into job credential
- * OUT data - the data to get from job credential, caller must xfree
- *      data for data_type == SELECT_JOBDATA_PART_ID
- */
+/************************************************************************************/
 
 //ONLY WORKS WITH ONE PARTITION !!!
 struct select_jobinfo {
@@ -4080,8 +4074,60 @@ struct select_jobinfo {
     uint32_t currentNodes;
     uint32_t resultantNodes;
     char hostlist[2048];
+    uint64_t talp_etime;
+    float talp_pe;
+    float talp_ce;
+    float talp_lb;
 };
 
+/************************************************************************************/
+/************************************************************************************/
+/*****************************    TALP     ******************************************/
+/************************************************************************************/
+/************************************************************************************/
+
+extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
+		enum select_jobdata_type data_type, void *data) {
+	if (data_type == SELECT_JOBDATA_INFO)
+	{
+		hostlist_t hl = slurm_hostlist_create(jobinfo->hostlist);
+		char *host = slurm_hostlist_shift(hl);
+		strcpy((char *)data, host);
+		slurm_hostlist_destroy(hl);
+		return SLURM_SUCCESS;
+	}
+	else if (data_type == SELECT_JOBDATA_ACTION)
+	{
+		jobinfo->action = 0;
+		if (jobinfo->talp_pe > 0.98)
+		{
+			int resultantNodes = jobinfo->currentNodes * jobinfo->step;
+			if (resultantNodes <= jobinfo->max)
+			{
+				jobinfo->resultantNodes = resultantNodes;
+				jobinfo->action = 1;
+			}
+		}
+		else if (jobinfo->talp_pe < 0.95)
+		{
+			int resultantNodes = jobinfo->currentNodes / jobinfo->step;
+			if (resultantNodes >= jobinfo->min)
+			{
+				jobinfo->resultantNodes = resultantNodes;
+				jobinfo->action = 2;
+			}
+		}
+		// printf("(sergio): %s(%s,%d) action %d from %d to %d\n", __FILE__, __func__, __LINE__, jobinfo->action, jobinfo->currentNodes, jobinfo->resultantNodes);
+		printf("(sergio): %s(%s,%d) action %d from %d to %d - TALP: elapsed time %llu, parallel efficiency %f, communication efficiency %f, load balance %f\n",
+			   __FILE__, __func__, __LINE__, jobinfo->action, jobinfo->currentNodes, jobinfo->resultantNodes, jobinfo->talp_etime, jobinfo->talp_pe, jobinfo->talp_ce, jobinfo->talp_lb);
+	}
+	return SLURM_SUCCESS;
+}
+
+/************************************************************************************/
+/************************************************************************************/
+/*****************************    RANDOM   ******************************************/
+/************************************************************************************/
 /************************************************************************************/
 /*
 #include <time.h>
@@ -4124,9 +4170,14 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
 	}
     return SLURM_SUCCESS;
 }
+*/
 
-
-//expand step by step up to 8, and then shrink to 1
+/************************************************************************************/
+/************************************************************************************/
+/**********    expand step by step up to 8, and then shrink to 1   ******************/
+/************************************************************************************/
+/************************************************************************************/
+/*
 extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
         enum select_jobdata_type data_type, void *data) {
     if (data_type == SELECT_JOBDATA_INFO) {
@@ -4151,6 +4202,12 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
 }
 */
 
+/************************************************************************************/
+/************************************************************************************/
+/********************************    PhD       **************************************/
+/************************************************************************************/
+/************************************************************************************/
+/*
 extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
         enum select_jobdata_type data_type, void *data) {
     if (data_type == SELECT_JOBDATA_INFO) {
@@ -4413,6 +4470,9 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
     }
     return SLURM_ERROR;
 }
+*/
+
+/************************************************************************************/
 
 /*
  * copy a select job credential
