@@ -8,6 +8,7 @@ DLBFLAGS 	= -I$(DLB_HOME)/include -L$(DLB_HOME)/lib -ldlb_mpi
 lib: dmr.c
 	g++ $(MPIFLAGS) $(SLURMFLAGS) $(DLBFLAGS) -c -fPIC dmr.c -o dmr.o
 	g++ dmr.o -shared -o libdmr.so 
+	cd slurm-spawn/src/plugins/select/linear && $(MAKE) install
 
 clean:
 	rm -f *.out *.o core.* *.err *.so tmp 

@@ -151,8 +151,8 @@ void *listener(void *n_deallocs)
     return 0;
 }
 
-int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int pref, int *nc, MPI_Comm *intercomm,
-                        pthread_t *socketThread, char **managementHost, int *dependentJobId)
+int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int pref, int *last_it, double last_reconf_time, 
+                        int *nc, MPI_Comm *intercomm, pthread_t *socketThread, char **managementHost, int *dependentJobId)
 {
     int world_size, world_rank, name_len;
     MPI_Comm_size(MPI_COMM_WORLD, &world_size);
@@ -192,10 +192,12 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
         jobinfo->preference = (uint32_t)pref;
         jobinfo->step = (uint32_t)step;
         jobinfo->currentNodes = (uint32_t)world_size;
+        jobinfo->last_it = (*last_it);
+        jobinfo->last_reconf_time = last_reconf_time;
 
         if (err == DLB_SUCCESS)
         {
-            talp_print(&pop_metrics, world_rank, world_size);
+            //talp_print(&pop_metrics, world_rank, world_size);
             // printf("(sergio): %s(%s,%d) TALP: elapsed time %" PRId64 ", parallel %f, communication %f, load balance %f\n", __FILE__, __func__, __LINE__, pop_metrics.elapsed_time, pop_metrics.parallel_efficiency, pop_metrics.communication_efficiency, pop_metrics.lb);
             jobinfo->talp_etime = (int64_t)pop_metrics.elapsed_time;
             jobinfo->talp_pe = (float)pop_metrics.parallel_efficiency;
@@ -211,6 +213,7 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
 
         action = jobinfo->action;
         *nc = jobinfo->resultantNodes;
+        *last_it = jobinfo->last_it;
 
         printf("DMR *log*: Iteration %d (%s(%s,%d)) || Action: %d to result in %d nodes - Current nodes %d, while in slurm %d\n", DMR_it, __func__, __FILE__, __LINE__, jobinfo->action, jobinfo->resultantNodes, world_size, MasterInfo->job_array->num_nodes);
 
@@ -412,7 +415,7 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
             array_of_argv[i] = (char **)malloc((argc) * sizeof(char *));
             for (int j = 0; j < (argc); j++)
             {
-                array_of_argv[i][j] = (char *)malloc(20); // Allocate memory for a string
+                array_of_argv[i][j] = (char *)malloc(STR_SIZE); // Allocate memory for a string
                 if (array_of_argv[i][j] == NULL)
                 {
                     fprintf(stderr, "Memory allocation failed for array_of_argv[%d][%d]\n", i, j);
