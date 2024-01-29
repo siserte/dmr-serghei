@@ -53,7 +53,7 @@ typedef struct select_jobinfo
             if (DMR_comm_rank == 0)                                                                          \
             {                                                                                                \
                 MPI_Recv(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM, MPI_STATUS_IGNORE);                 \
-                MPI_Recv(&DMR_reconf_time_ini, 1, MPI_DOUBLE, 0, DMR_TAG, DMR_INTERCOMM, MPI_STATUS_IGNORE); \
+                MPI_Recv(&DMR_reconf_time_ini, 1, MPI_DOUBLE, 0, DMR_TAG+1, DMR_INTERCOMM, MPI_STATUS_IGNORE); \
             }                                                                                                \
             MPI_Bcast(&DMR_it, 1, MPI_INT, 0, MPI_COMM_WORLD);                                               \
             MPI_Comm_remote_size(DMR_INTERCOMM, &DMR_parent_size);                                           \
@@ -87,7 +87,7 @@ typedef struct select_jobinfo
                 if (DMR_comm_rank == 0)                                                                                                                                                                                                    \
                 {                                                                                                                                                                                                                          \
                     MPI_Ssend(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM);                                                                                                                                                             \
-                    MPI_Ssend(&DMR_reconf_time_ini, 1, MPI_DOUBLE, 0, DMR_TAG, DMR_INTERCOMM);                                                                                                                                               \
+                    MPI_Ssend(&DMR_reconf_time_ini, 1, MPI_DOUBLE, 0, DMR_TAG+1, DMR_INTERCOMM);                                                                                                                                               \
                 }                                                                                                                                                                                                                          \
                 if (DMR_action == 1)                                                                                                                                                                                                       \
                     send_ex;                                                                                                                                                                                                               \

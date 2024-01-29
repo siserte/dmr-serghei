@@ -439,6 +439,7 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
         */
         // printf("(sergio): %s(%s,%d) %d \n", __FILE__, __func__, __LINE__, num_processes[0]);
         //  printf("(sergio): %s(%s,%d) %s %s %s %s\n", __FILE__, __func__, __LINE__, getenv("SLURM_NODELIST"), getenv("SLURM_JOB_NODELIST"), getenv("SLURM_NNODES"), getenv("SLURM_JOB_NUM_NODES"));
+	DLB_Finalize();
         MPI_Comm_spawn_multiple(*nc, &commands.front(), array_of_argv, &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
         // MPI_Comm_spawn(argv[0], &argv[1], (*nc), hosts_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
         // printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
