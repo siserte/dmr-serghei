@@ -151,7 +151,7 @@ void *listener(void *n_deallocs)
     return 0;
 }
 
-int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int pref, int *last_it, double last_reconf_time, 
+int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int pref, double last_reconf_time, 
                         int *nc, MPI_Comm *intercomm, pthread_t *socketThread, char **managementHost, int *dependentJobId)
 {
     int world_size, world_rank, name_len;
@@ -192,7 +192,6 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
         jobinfo->preference = (uint32_t)pref;
         jobinfo->step = (uint32_t)step;
         jobinfo->currentNodes = (uint32_t)world_size;
-        jobinfo->last_it = (*last_it);
         jobinfo->last_reconf_time = last_reconf_time;
 
         if (err == DLB_SUCCESS)
@@ -213,9 +212,8 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
 
         action = jobinfo->action;
         *nc = jobinfo->resultantNodes;
-        *last_it = jobinfo->last_it;
 
-        printf("DMR *log*: Iteration %d (%s(%s,%d)) || Action: %d to result in %d nodes - Current nodes %d, while in slurm %d\n", DMR_it, __func__, __FILE__, __LINE__, jobinfo->action, jobinfo->resultantNodes, world_size, MasterInfo->job_array->num_nodes);
+        printf("DMR *log*: [%d/%d] Iteration %d - Action %d: from %d to %d processes\n", DMR_comm_rank, DMR_comm_size, DMR_it, jobinfo->action, DMR_comm_size, jobinfo->resultantNodes); //MasterInfo->job_array->num_nodes);
 
         if (action == 2)
         {

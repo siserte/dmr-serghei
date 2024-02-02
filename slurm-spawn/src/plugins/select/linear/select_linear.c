@@ -4078,7 +4078,6 @@ struct select_jobinfo {
     float talp_pe;
     float talp_ce;
     float talp_lb;
-	int last_it;
 	double last_reconf_time;
 };
 
@@ -4102,29 +4101,25 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
 	{
 		int resultantNodes = 0;
 		jobinfo->action = 0;
-		if (jobinfo->last_it > 0){
-			if (jobinfo->talp_pe > 0.98)
-			{
-				resultantNodes = jobinfo->currentNodes * jobinfo->step;
-				if (resultantNodes <= jobinfo->max)
-					jobinfo->action = 1;
-			}
-			else if (jobinfo->talp_pe < 0.95)
-			{
-				resultantNodes = jobinfo->currentNodes / jobinfo->step;
-				if (resultantNodes >= jobinfo->min)
-					jobinfo->action = 2;
-			}
-			if (jobinfo->action > 0){
-				jobinfo->resultantNodes = resultantNodes;
-				jobinfo->last_it = 0;
-			}
-		} else {
-			//printf("DMR *log* (%s(%s,%d)): Iteration inhibited after %d iterations since last reconfiguration.\n", __func__, __FILE__, __LINE__, jobinfo->last_it);
+		if (jobinfo->talp_pe > 0.9)
+		{
+			resultantNodes = jobinfo->currentNodes * jobinfo->step;
+			if (resultantNodes <= jobinfo->max)
+				jobinfo->action = 1;
 		}
+		else if (jobinfo->talp_pe < 0.85)
+		{
+			resultantNodes = jobinfo->currentNodes / jobinfo->step;
+			if (resultantNodes >= jobinfo->min)
+				jobinfo->action = 2;
+		}
+		if (jobinfo->action > 0){
+			jobinfo->resultantNodes = resultantNodes;
+		}
+		//printf("DMR *log* (%s(%s,%d)): Iteration inhibited after %d iterations since last reconfiguration.\n", __func__, __FILE__, __LINE__, jobinfo->last_it);
 		// printf("(sergio): %s(%s,%d) action %d from %d to %d\n", __FILE__, __func__, __LINE__, jobinfo->action, jobinfo->currentNodes, jobinfo->resultantNodes);
-		printf("(sergio): %s(%s,%d) Last reconfiguration time: %0.4f - TALP: elapsed %0.2f seconds, parallel efficiency %0.4f, communication efficiency %0.4f, load balance %0.4f\n",
-			   __FILE__, __func__, __LINE__, jobinfo->last_reconf_time, jobinfo->talp_etime / 1000000.0, jobinfo->talp_pe, jobinfo->talp_ce, jobinfo->talp_lb);
+		printf("\t(sergio): %s(%s,%d) Previous reconfiguration time: %0.4f seconds - Previous iteration time: %0.4f seconds - PARALLEL EFFICENCY: %0.4f\n",
+			   __FILE__, __func__, __LINE__, jobinfo->last_reconf_time, jobinfo->talp_etime / 1000000000.0, jobinfo->talp_pe);
 	}
 	return SLURM_SUCCESS;
 }

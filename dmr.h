@@ -38,69 +38,70 @@ typedef struct select_jobinfo
     float talp_pe;
     float talp_ce;
     float talp_lb;
-    int last_it; /**< @brief IN/OUT Numbers of iterations after last reconfiguration. */
     double last_reconf_time;
 } _dmr_slurm_jobinfo_t;
 
-#define DMR_INIT(initialize, recv_ex, recv_sh)                                                               \
-    {                                                                                                        \
-        MPI_Comm_size(MPI_COMM_WORLD, &DMR_comm_size);                                                       \
-        MPI_Comm_rank(MPI_COMM_WORLD, &DMR_comm_rank);                                                       \
-        MPI_Comm_get_parent(&DMR_INTERCOMM);                                                                 \
-        if (DMR_INTERCOMM != MPI_COMM_NULL)                                                                  \
-        {                                                                                                    \
-            DLB_MonitoringRegionStop((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());                   \
-            if (DMR_comm_rank == 0)                                                                          \
-            {                                                                                                \
-                MPI_Recv(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM, MPI_STATUS_IGNORE);                 \
-                MPI_Recv(&DMR_reconf_time_ini, 1, MPI_DOUBLE, 0, DMR_TAG+1, DMR_INTERCOMM, MPI_STATUS_IGNORE); \
-            }                                                                                                \
-            MPI_Bcast(&DMR_it, 1, MPI_INT, 0, MPI_COMM_WORLD);                                               \
-            MPI_Comm_remote_size(DMR_INTERCOMM, &DMR_parent_size);                                           \
-            if (DMR_comm_size > DMR_parent_size)                                                             \
-                recv_ex;                                                                                     \
-            else                                                                                             \
-                recv_sh;                                                                                     \
-            DMR_it++;                                                                                        \
-            MPI_Comm_disconnect(&DMR_INTERCOMM);                                                             \
-            DMR_reconf_time_end = MPI_Wtime();                                                               \
-            DMR_reconf_time = DMR_reconf_time_end - DMR_reconf_time_ini;                                     \
-            DLB_MonitoringRegionStart((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());                  \
-        }                                                                                                    \
-        else                                                                                                 \
-        {                                                                                                    \
-            DMR_it = 0;                                                                                      \
-            initialize;                                                                                      \
-        }                                                                                                    \
-        DMR_last_it = 0;                                                                                     \
+#define DMR_INIT(initialize, recv_ex, recv_sh)                                                                   \
+    {                                                                                                            \
+        MPI_Comm_size(MPI_COMM_WORLD, &DMR_comm_size);                                                           \
+        MPI_Comm_rank(MPI_COMM_WORLD, &DMR_comm_rank);                                                           \
+        MPI_Comm_get_parent(&DMR_INTERCOMM);                                                                     \
+        if (DMR_INTERCOMM != MPI_COMM_NULL)                                                                      \
+        {                                                                                                        \
+            DLB_MonitoringRegionStop((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());                       \
+            if (DMR_comm_rank == 0)                                                                              \
+            {                                                                                                    \
+                MPI_Recv(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM, MPI_STATUS_IGNORE);                     \
+                MPI_Recv(&DMR_reconf_time_ini, 1, MPI_DOUBLE, 0, DMR_TAG + 1, DMR_INTERCOMM, MPI_STATUS_IGNORE); \
+            }                                                                                                    \
+            MPI_Bcast(&DMR_it, 1, MPI_INT, 0, MPI_COMM_WORLD);                                                   \
+            MPI_Comm_remote_size(DMR_INTERCOMM, &DMR_parent_size);                                               \
+            if (DMR_comm_size > DMR_parent_size)                                                                 \
+                recv_ex;                                                                                         \
+            else                                                                                                 \
+                recv_sh;                                                                                         \
+            DMR_it++;                                                                                            \
+            MPI_Comm_disconnect(&DMR_INTERCOMM);                                                                 \
+            DMR_reconf_time_end = MPI_Wtime();                                                                   \
+            DMR_reconf_time = DMR_reconf_time_end - DMR_reconf_time_ini;                                         \
+            DLB_MonitoringRegionStart((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());                      \
+        }                                                                                                        \
+        else                                                                                                     \
+        {                                                                                                        \
+            DMR_it = 0;                                                                                          \
+            initialize;                                                                                          \
+        }                                                                                                        \
     }
 
-#define DMR_RECONFIGURATION(send_ex, send_sh)                                                                                                                                                                                              \
-    {                                                                                                                                                                                                                                      \
-        if (!_inhibit_iter(DMR_comm_rank, DMR_it, DMR_inh_it))                                                                                                                                                                             \
-        {                                                                                                                                                                                                                                  \
-            DLB_MonitoringRegionStop((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());                                                                                                                                                 \
-            DMR_reconf_time_ini = MPI_Wtime();                                                                                                                                                                                             \
-            DMR_action = DMR_Reconfiguration(argc, argv, DMR_min, DMR_max, DMR_step, DMR_pref, &DMR_last_it, DMR_reconf_time, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId); \
-            if (DMR_action > 0)                                                                                                                                                                                                            \
-            {                                                                                                                                                                                                                              \
-                if (DMR_comm_rank == 0)                                                                                                                                                                                                    \
-                {                                                                                                                                                                                                                          \
-                    MPI_Ssend(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM);                                                                                                                                                             \
-                    MPI_Ssend(&DMR_reconf_time_ini, 1, MPI_DOUBLE, 0, DMR_TAG+1, DMR_INTERCOMM);                                                                                                                                               \
-                }                                                                                                                                                                                                                          \
-                if (DMR_action == 1)                                                                                                                                                                                                       \
-                    send_ex;                                                                                                                                                                                                               \
-                else if (DMR_action == 2)                                                                                                                                                                                                  \
-                    send_sh;                                                                                                                                                                                                               \
-                DMR_Detach(DMR_action, DMR_nprocs, DMR_managementHost, DMR_dependentJobId, DMR_socketThread);                                                                                                                              \
-            }                                                                                                                                                                                                                              \
-            else                                                                                                                                                                                                                           \
-            {                                                                                                                                                                                                                              \
-                DLB_MonitoringRegionStart((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());                                                                                                                                            \
-            }                                                                                                                                                                                                                              \
-        }                                                                                                                                                                                                                                  \
-        DMR_last_it++;                                                                                                                                                                                                                     \
+#define DMR_RECONFIGURATION(send_ex, send_sh)                                                                                                                                                                   \
+    {                                                                                                                                                                                                           \
+        DLB_MonitoringRegionStop((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());                                                                                                                          \
+        if (!_inhibit_iter(DMR_comm_rank, DMR_it, DMR_inh_it))                                                                                                                                                  \
+        {                                                                                                                                                                                                       \
+            /*DLB_MonitoringRegionStop((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());                                                                                                                 */ \
+            DMR_reconf_time_ini = MPI_Wtime();                                                                                                                                                                  \
+            DMR_action = DMR_Reconfiguration(argc, argv, DMR_min, DMR_max, DMR_step, DMR_pref, DMR_reconf_time, &DMR_nprocs, &DMR_INTERCOMM, &DMR_socketThread, &DMR_managementHost, &DMR_dependentJobId);      \
+            if (DMR_action > 0)                                                                                                                                                                                 \
+            {                                                                                                                                                                                                   \
+                if (DMR_comm_rank == 0)                                                                                                                                                                         \
+                {                                                                                                                                                                                               \
+                    MPI_Ssend(&DMR_it, 1, MPI_INT, 0, DMR_TAG, DMR_INTERCOMM);                                                                                                                                  \
+                    MPI_Ssend(&DMR_reconf_time_ini, 1, MPI_DOUBLE, 0, DMR_TAG + 1, DMR_INTERCOMM);                                                                                                              \
+                }                                                                                                                                                                                               \
+                if (DMR_action == 1)                                                                                                                                                                            \
+                    send_ex;                                                                                                                                                                                    \
+                else if (DMR_action == 2)                                                                                                                                                                       \
+                    send_sh;                                                                                                                                                                                    \
+                DMR_Detach(DMR_action, DMR_nprocs, DMR_managementHost, DMR_dependentJobId, DMR_socketThread);                                                                                                   \
+            }                                                                                                                                                                                                   \
+            else                                                                                                                                                                                                \
+            {                                                                                                                                                                                                   \
+                /*DLB_MonitoringRegionStart((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());                                                                                                            */ \
+            }                                                                                                                                                                                                   \
+        }                                                                                                                                                                                                       \
+        DMR_reconf_time = 0;                                                                                                                                                                                    \
+        DLB_MonitoringRegionReset((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());                                                                                                                         \
+        DLB_MonitoringRegionStart((dlb_monitor_t *)DLB_MonitoringRegionGetMPIRegion());                                                                                                                         \
     }
 
 #define DMR_FINALIZE(finalize)                                                                     \
@@ -166,7 +167,7 @@ int _inhibit_iter(int DMR_comm_rank, int DMR_it, int DMR_inh_it)
     {
         if (DMR_comm_rank == 0)
         {
-            // printf("\t%s(%s,%d) Inhibited reconfiguration in iteration %d!\n", __FILE__, __func__, __LINE__, DMR_it);
+            printf("DMR *log*: Inhibited reconfiguration in iteration %d!\n", DMR_it);
         }
     }
     return inhibit;
@@ -205,11 +206,11 @@ void talp_print(dlb_pop_metrics_t *pop_metrics, int rank, int size)
 }
 
 MPI_Comm DMR_INTERCOMM;
-int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it = 0, DMR_last_it = 0, DMR_action, DMR_nprocs, DMR_dependentJobId, DMR_inh_it = 0, DMR_min, DMR_max, DMR_step, DMR_pref;
+int DMR_comm_size, DMR_comm_rank, DMR_parent_size, DMR_it = 0, DMR_action, DMR_nprocs, DMR_dependentJobId, DMR_inh_it = 0, DMR_min, DMR_max, DMR_step, DMR_pref;
 double DMR_reconf_time_ini = 0, DMR_reconf_time_end = 0, DMR_reconf_time = 0;
 char *DMR_managementHost;
 pthread_t DMR_socketThread;
-int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int pref, int *last_it, double last_reconf_time, int *nnodes,
+int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int pref, double last_reconf_time, int *nnodes,
                         MPI_Comm *intercomm, pthread_t *socketThread, char **managementHost, int *dependentJobId);
 void DMR_Detach(int action, int currNodes, char *managementHost, int dependentJobId, pthread_t socketThread);
 void DMR_Send_expand(double *data, int size, MPI_Comm DMR_INTERCOM);
