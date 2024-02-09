@@ -151,7 +151,7 @@ void *listener(void *n_deallocs)
     return 0;
 }
 
-int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int pref, double last_reconf_time, 
+int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int pref, double last_reconf_time,
                         int *nc, MPI_Comm *intercomm, pthread_t *socketThread, char **managementHost, int *dependentJobId)
 {
     int world_size, world_rank, name_len;
@@ -164,8 +164,10 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
     std::vector<std::string> tokensHost;
     int action = 0, counter = 0;
 
+#ifdef TALP
     dlb_pop_metrics_t pop_metrics = {};
     int err = DLB_TALP_CollectPOPMetrics(DLB_MPI_REGION, &pop_metrics);
+#endif
 
     if (world_rank == 0)
     {
@@ -194,10 +196,11 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
         jobinfo->currentNodes = (uint32_t)world_size;
         jobinfo->last_reconf_time = last_reconf_time;
 
+#ifdef TALP
         if (err == DLB_SUCCESS)
         {
-            //talp_print(&pop_metrics, world_rank, world_size);
-            // printf("(sergio): %s(%s,%d) TALP: elapsed time %" PRId64 ", parallel %f, communication %f, load balance %f\n", __FILE__, __func__, __LINE__, pop_metrics.elapsed_time, pop_metrics.parallel_efficiency, pop_metrics.communication_efficiency, pop_metrics.lb);
+            // talp_print(&pop_metrics, world_rank, world_size);
+            //  printf("(sergio): %s(%s,%d) TALP: elapsed time %" PRId64 ", parallel %f, communication %f, load balance %f\n", __FILE__, __func__, __LINE__, pop_metrics.elapsed_time, pop_metrics.parallel_efficiency, pop_metrics.communication_efficiency, pop_metrics.lb);
             jobinfo->talp_etime = (int64_t)pop_metrics.elapsed_time;
             jobinfo->talp_pe = (float)pop_metrics.parallel_efficiency;
             jobinfo->talp_ce = (float)pop_metrics.communication_efficiency;
@@ -207,13 +210,14 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
         {
             fprintf(stderr, "ERROR collecting POP metrics (errcode %d)\n", err);
         }
+#endif
 
         slurm_get_select_jobinfo(MasterInfo->job_array->select_jobinfo, SELECT_JOBDATA_ACTION, NULL);
 
         action = jobinfo->action;
         *nc = jobinfo->resultantNodes;
 
-        printf("DMR *log*: [%d/%d] Iteration %d - Action %d: from %d to %d processes\n", DMR_comm_rank, DMR_comm_size, DMR_it, jobinfo->action, DMR_comm_size, jobinfo->resultantNodes); //MasterInfo->job_array->num_nodes);
+        printf("DMR *log*: [%d/%d] Iteration %d - Action %d: from %d to %d processes\n", DMR_comm_rank, DMR_comm_size, DMR_it, jobinfo->action, DMR_comm_size, jobinfo->resultantNodes); // MasterInfo->job_array->num_nodes);
 
         if (action == 2)
         {
@@ -425,19 +429,21 @@ int DMR_Reconfiguration(int argc, char *argv[], int min, int max, int step, int 
             array_of_argv[i][argc - 1] = NULL;
         }
 
-        // Use the allocated char*** and strings
-        /*
-        for (int i = 0; i < (*nc); i++)
-        {
-            for (int j = 0; j < (argc - 1); j++)
-            {
-                printf("String %d_%d: %s\n", i + 1, j + 1, array_of_argv[i][j]);
-            }
-        }
-        */
-        // printf("(sergio): %s(%s,%d) %d \n", __FILE__, __func__, __LINE__, num_processes[0]);
-        //  printf("(sergio): %s(%s,%d) %s %s %s %s\n", __FILE__, __func__, __LINE__, getenv("SLURM_NODELIST"), getenv("SLURM_JOB_NODELIST"), getenv("SLURM_NNODES"), getenv("SLURM_JOB_NUM_NODES"));
-	DLB_Finalize();
+// Use the allocated char*** and strings
+/*
+for (int i = 0; i < (*nc); i++)
+{
+    for (int j = 0; j < (argc - 1); j++)
+    {
+        printf("String %d_%d: %s\n", i + 1, j + 1, array_of_argv[i][j]);
+    }
+}
+*/
+// printf("(sergio): %s(%s,%d) %d \n", __FILE__, __func__, __LINE__, num_processes[0]);
+//  printf("(sergio): %s(%s,%d) %s %s %s %s\n", __FILE__, __func__, __LINE__, getenv("SLURM_NODELIST"), getenv("SLURM_JOB_NODELIST"), getenv("SLURM_NNODES"), getenv("SLURM_JOB_NUM_NODES"));
+#ifdef TALP
+        DLB_Finalize();
+#endif
         MPI_Comm_spawn_multiple(*nc, &commands.front(), array_of_argv, &num_processes.front(), host_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
         // MPI_Comm_spawn(argv[0], &argv[1], (*nc), hosts_info, 0, MPI_COMM_WORLD, intercomm, errcodes);
         // printf("(sergio): %s(%s,%d)\n", __FILE__, __func__, __LINE__);
