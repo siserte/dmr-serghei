@@ -12,6 +12,8 @@
 #include <strings.h>
 #include <string.h>
 
+#define TALP
+
 #ifdef TALP
 #include "dlb_talp.h"
 #include "dlb.h"

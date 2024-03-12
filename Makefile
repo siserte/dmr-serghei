@@ -1,9 +1,8 @@
 DMRFLAGS        = -I${DMR_PATH} -L${DMR_PATH} -ldmr
 FLAGS           = -O3 -Wall
-MPIFLAGS    = -I/apps/dmr/mpich-3.2/include -L/apps/dmr/mpich-3.2/lib -lmpi
-SLURMFLAGS  = -I${DMR_PATH}/slurm-install/include -L${DMR_PATH}/slurm-install/lib -lslurm
-DLB_HOME 	= /apps/PM/dlb/git/mpich
-DLBFLAGS 	= -I$(DLB_HOME)/include -L$(DLB_HOME)/lib -ldlb_mpi
+MPIFLAGS    = -I${MPICH_PATH}/include -L${MPICH_PATH}/lib -lmpi
+SLURMFLAGS  = -I${SLURM_ROOT}/include -L${SLURM_ROOT}/lib -lslurm
+DLBFLAGS 	= -I${DLB_HOME}/include -L${DLB_HOME}/lib -ldlb_mpi
 
 lib: dmr.c
 	g++ $(MPIFLAGS) $(SLURMFLAGS) $(DLBFLAGS) -c -fPIC dmr.c -o dmr.o
