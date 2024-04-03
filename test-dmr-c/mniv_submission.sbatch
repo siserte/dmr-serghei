@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --time=02:00:00
+#SBATCH --time=00:10:00
 #SBATCH --exclusive
 #SBATCH --qos=debug
-#SBATCH -N9
+#SBATCH -N5
 #SBATCH -o dmr-exec.out
 
 export MPICH_PATH=/apps/dmr
@@ -91,7 +91,7 @@ sed -e "s|@MYSLURM_MASTER@|${MYSLURM_MASTER}|g" \
 chmod a+x mywrapper.sh
 
 ###Remove & for interactive use!!!
-srun -n 9 mywrapper.sh &
+srun -n $SLURM_NNODES mywrapper.sh &
 ###
 
 sleep 5
@@ -99,7 +99,7 @@ sleep 5
 export SLURM_CONF=$SLURM_CONF_FILE
 $SLURM_BIN/sinfo
 
-$SLURM_BIN/sbatch -JdmrJob1 -N8 launch.sh &
+$SLURM_BIN/sbatch -JdmrJob1 -N1 launch.sh &
 #sleep 5
 #$SLURM_BIN/sbatch -JdmrJob2 -N1 launch.sh &
 #sleep 10
