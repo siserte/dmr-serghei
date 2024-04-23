@@ -1,11 +1,11 @@
 #!/bin/bash
 #SBATCH --time=00:10:00
 #SBATCH --exclusive
-#SBATCH --qos=debug
-#SBATCH -N5
+#SBATCH --qos=gp_debug
+#SBATCH -N9
 #SBATCH -o dmr-exec.out
 
-export MPICH_PATH=/apps/dmr
+export MPICH_PATH=/apps/GPP/DMR
 echo "MPICH-3.2 installed in $MPICH_PATH"
 echo "DMR installed with Slurm in $DMR_PATH"
 echo "Slurm installed in $SLURM_ROOT"
