@@ -4,6 +4,7 @@
 #SBATCH --qos=gp_debug
 #SBATCH -N9
 #SBATCH -o dmr-exec.out
+#SBATCH -A bsc21
 
 export MPICH_PATH=/apps/GPP/DMR
 echo "MPICH-3.2 installed in $MPICH_PATH"
