@@ -21,6 +21,5 @@ SlurmctldTimeout=300
 SlurmdTimeout=300
 Waittime=0
 JobAcctGatherType=jobacct_gather/none
-MailProg=/home/bsc21/bsc21334/PROJECTS/dmr-mniv/slurm-confdir/prog_script.sh
 
 

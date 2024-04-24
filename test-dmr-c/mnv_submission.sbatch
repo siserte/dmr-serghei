@@ -49,7 +49,7 @@ for node in $NODELIST; do
 		#echo "Controller $(hostname)"
 	else
 		echo $node >> hostfile.txt
-		echo "NodeName=$node CPUs=48 CoresPerSocket=24 ThreadsPerCore=1 State=Idle Port=7009" >> $SLURM_CONF_FILE
+		echo "NodeName=$node CPUs=224 CoresPerSocket=56 ThreadsPerCore=2 State=Idle Port=7009" >> $SLURM_CONF_FILE
 		nodes=$node$coma$nodes
 	fi
 done;
