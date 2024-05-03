@@ -100,9 +100,10 @@ sleep 5
 export SLURM_CONF=$SLURM_CONF_FILE
 $SLURM_BIN/sinfo
 
-$SLURM_BIN/sbatch -JdmrJob1 -N1 launch.sh &
-sleep 10
-$SLURM_BIN/sbatch -JdmrJob2 -N1 launch.sh &
+$SLURM_BIN/sbatch -JdmrJob1 -N4 launch_coupled.sh &
+#$SLURM_BIN/sbatch -JdmrJob1 -N1 launch.sh &
+#sleep 10
+#$SLURM_BIN/sbatch -JdmrJob2 -N1 launch.sh &
 #sleep 10
 #$SLURM_BIN/sbatch -JdmrJob3 -N1 launch.sh &
 
