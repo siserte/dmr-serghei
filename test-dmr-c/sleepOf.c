@@ -113,10 +113,20 @@ void finalize(double *vector)
 // USAGE ./sleepOf
 int main(int argc, char **argv)
 {
-    // printf("(sergio): %s(%s,%d)  USAGE mpirun -n <np> ./sleepOf\n", __FILE__, __func__, __LINE__);
     MPI_Init(&argc, &argv);
-    //int provided;
-    //MPI_Init_thread(0, 0, MPI_THREAD_MULTIPLE, &provided);
+
+    MPI_Comm appcomm;
+    int *appnum, present;
+    MPI_Comm_get_attr(MPI_COMM_WORLD, MPI_APPNUM, &appnum, &present);
+    if (!present) {
+	printf("MPI_APPNUM is not provided!\n");
+	MPI_Abort(MPI_COMM_WORLD, 0);
+    }
+    MPI_Comm_split(MPI_COMM_WORLD, *appnum, 0, &appcomm);
+    int app_size;
+    MPI_Comm_size(appcomm, &app_size);
+    //printf("(sergio): %s(%s,%d)  APP SIZE %d\n", __FILE__, __func__, __LINE__, app_size);
+
     int world_rank, world_size;
     MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
     MPI_Comm_size(MPI_COMM_WORLD, &world_size);

@@ -14,9 +14,6 @@ echo $NODELIST
 HALF=$(expr $SLURM_JOB_NUM_NODES / 2)
 #L1=$(echo $NODELIST | cut -d"," -f1-$HALF)
 #L2=$(echo $NODELIST | cut -d"," -f$(expr $HALF + 1)-$SLURM_JOB_NUM_NODES)
-#echo $L1
-#echo $L2
-#CMD="mpirun -iface ib0 -n $HALF -hosts $L1 ./sleepOf sergio1 sergio2 : -n $HALF -hosts $L2 ./sleepOf coupled1"
 CMD="mpirun -iface ib0 -hosts $NODELIST -n $HALF ./sleepOf sergio1 sergio2 : -n $HALF ./sleepOf_coupled coupled1"
 echo $CMD
 $CMD

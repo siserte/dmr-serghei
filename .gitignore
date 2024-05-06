@@ -8,4 +8,5 @@ CMakeFiles
 *.txt
 *.o
 sleepOf
+sleepOf_coupled
 sh5util
