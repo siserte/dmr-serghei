@@ -4086,7 +4086,7 @@ struct select_jobinfo {
 /*****************************    TALP     ******************************************/
 /************************************************************************************/
 /************************************************************************************/
-/*
+
 extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
 		enum select_jobdata_type data_type, void *data) {
 	if (data_type == SELECT_JOBDATA_INFO)
@@ -4123,7 +4123,7 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
 	}
 	return SLURM_SUCCESS;
 }
-*/
+
 /************************************************************************************/
 /************************************************************************************/
 /*****************************    RANDOM   ******************************************/
@@ -4207,7 +4207,7 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
 /********************************    PhD       **************************************/
 /************************************************************************************/
 /************************************************************************************/
-
+/*
 extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
         enum select_jobdata_type data_type, void *data) {
     if (data_type == SELECT_JOBDATA_INFO) {
@@ -4470,7 +4470,7 @@ extern int select_p_select_jobinfo_get(select_jobinfo_t *jobinfo,
     }
     return SLURM_ERROR;
 }
-
+*/
 /************************************************************************************/
 
 /*

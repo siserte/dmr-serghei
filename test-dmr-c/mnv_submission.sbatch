@@ -100,12 +100,18 @@ sleep 5
 export SLURM_CONF=$SLURM_CONF_FILE
 $SLURM_BIN/sinfo
 
-$SLURM_BIN/sbatch -JdmrJob1 -N4 launch_coupled.sh &
+#$SLURM_BIN/sbatch -JdmrJob1 -N4 launch_coupled.sh &
 #$SLURM_BIN/sbatch -JdmrJob1 -N1 launch.sh &
 #sleep 10
 #$SLURM_BIN/sbatch -JdmrJob2 -N1 launch.sh &
 #sleep 10
 #$SLURM_BIN/sbatch -JdmrJob3 -N1 launch.sh &
+
+for i in $(seq 1 10);
+do
+	$SLURM_BIN/sbatch -JdmrJob1 -N1-8 launch.sh &
+	sleep 1
+done
 
 $SLURM_BIN/squeue
 $SLURM_BIN/sinfo
@@ -119,4 +125,6 @@ done
 
 echo "Finishing...";
 $SLURM_BIN/sacct
+$SLURM_BIN/sacct --format=JobName%30,JobID,Submit,Elapsed%20,Start%30,End%30,NodeList%50
+
 rm mywrapper.sh

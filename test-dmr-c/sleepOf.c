@@ -6,10 +6,10 @@
 #include <string.h>
 #include "dmr.h"
 
-#define DURATION 8
+#define DURATION 16
 #define STEPS 10
 #define SIZE 1024
-//#define SIZE 131072
+#define SIZE 131072
 //#define SIZE 268435456 // 2^28
 // #define SIZE 4294967296 //2^32 ->  MPI_Send(174)................: MPI_Send(buf=0x2af34c9e3860, count=1, dtype=USER<struct>, dest=12, tag=1200, comm=0x84000000) failed
 
@@ -142,7 +142,7 @@ int main(int argc, char **argv)
     // int STEPS = world_size * 10;
     DMR_INIT(initialize_data(&vector, world_size, world_rank), recv_expand(&vector, SIZE), recv_shrink(&vector, SIZE));
     //DMR_Inhibit_iter(2);
-    DMR_Set_parameters(1, 8, 0, 2);
+    DMR_Set_parameters(1, 8, 2, 2);
     while (DMR_it < STEPS)
     {
         compute(DMR_it, world_size, world_rank);
