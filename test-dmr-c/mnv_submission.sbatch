@@ -1,13 +1,12 @@
 #!/bin/bash
 #SBATCH --time=00:10:00
 #SBATCH --exclusive
-#SBATCH --qos=gp_debug
-#SBATCH -N9
+#SBATCH --qos=acc_debug
+#SBATCH -N5
 #SBATCH -o dmr-exec.out
 #SBATCH -A bsc21
 
-export MPICH_PATH=/apps/GPP/DMR
-echo "MPICH-3.2 installed in $MPICH_PATH"
+echo "MPICH installed in $MPI_PATH"
 echo "DMR installed with Slurm in $DMR_PATH"
 echo "Slurm installed in $SLURM_ROOT"
 
@@ -50,7 +49,7 @@ for node in $NODELIST; do
 		#echo "Controller $(hostname)"
 	else
 		echo $node >> hostfile.txt
-		echo "NodeName=$node CPUs=224 CoresPerSocket=56 ThreadsPerCore=2 State=Idle Port=7009" >> $SLURM_CONF_FILE
+		echo "NodeName=$node CPUs=160 CoresPerSocket=80 ThreadsPerCore=2 State=Idle Port=7009" >> $SLURM_CONF_FILE
 		nodes=$node$coma$nodes
 	fi
 done;
@@ -101,17 +100,17 @@ export SLURM_CONF=$SLURM_CONF_FILE
 $SLURM_BIN/sinfo
 
 #$SLURM_BIN/sbatch -JdmrJob1 -N4 launch_coupled.sh &
-#$SLURM_BIN/sbatch -JdmrJob1 -N1 launch.sh &
+$SLURM_BIN/sbatch -JdmrJob1 -N1 launch.sh &
 #sleep 10
 #$SLURM_BIN/sbatch -JdmrJob2 -N1 launch.sh &
 #sleep 10
 #$SLURM_BIN/sbatch -JdmrJob3 -N1 launch.sh &
 
-for i in $(seq 1 10);
-do
-	$SLURM_BIN/sbatch -JdmrJob1 -N1-8 launch.sh &
-	sleep 1
-done
+#for i in $(seq 1 10);
+#do
+#	$SLURM_BIN/sbatch -JdmrJob1 -N1-8 launch.sh &
+#	sleep 1
+#done
 
 $SLURM_BIN/squeue
 $SLURM_BIN/sinfo
